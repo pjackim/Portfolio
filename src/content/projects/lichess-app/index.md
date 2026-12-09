@@ -59,4 +59,4 @@ Nativefier packages a site as a standalone Electron desktop app; I paired it wit
 
 ## Outcome & lessons
 
-Built as a personal tool in February 2023, later polished for presentation (cleaned-up injected CSS/JS, a fixed extract script, an added license, and a rewritten README) in September 2026. Because Nativefier wraps the live site rather than a fixed snapshot, the injected selectors are only as durable as Lichess's own markup — the README notes that layout changes upstream may require updating `modifications/`. The wrapper isn't limited to puzzles either: pointing Nativefier at another part of the site and adjusting the selectors would be enough to adapt it further.
+Built as a personal tool in February 2023, later polished for presentation (cleaned-up injected CSS/JS, a fixed extract script, an added license, and a rewritten README) in September 2026. The README notes that upstream layout changes may require updating `modifications/`. The wrapper isn't limited to puzzles: pointing Nativefier at another part of the site and adjusting the selectors would adapt it.

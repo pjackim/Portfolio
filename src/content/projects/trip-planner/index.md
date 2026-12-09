@@ -14,7 +14,7 @@ highlights:
   - 'Our team applied CMMI: configuration and change management, baselines, record keeping, integrity and maintainability audits, and peer evaluation.'
   - Database search that queries efficiently and filters results by place type and country.
   - A front end that follows shared protocols to work with any team's back end, demonstrated against another team's server.
-  - My team went above and beyond with browser storage that keeps loaded trips and download preferences.
+  - Browser storage, added by my team beyond the assignment, keeps loaded trips and download preferences.
   - Traveling Salesman trip optimization, built against the requirement to optimize any size trip in under a second.
 cover: ./cover.webp
 coverAlt: Trip Planner map in the T22 2 Eazy app, with a multi-stop trip drawn in blue lines across the world and a place pop-up.
@@ -66,8 +66,8 @@ Design was iterative for the whole semester. Most changes came from feedback in 
 With my team, on the existing codebase:
 
 - **Database search.** Places come from a database, queried efficiently with filters applied to the query — one of the most rewarding parts of the project, because it put practical information in front of users.
-- **Interoperability.** Each team followed shared protocols so any team's front end could work with any team's back end, and vice versa. The interoperability recording shows our front end connected to another team's back end.
-- **Storage.** Users can save and load trips. We went above and beyond and added browser storage that keeps loaded trips and download preferences.
+- **Interoperability.** Each team followed shared protocols so any team's front end could work with any team's back end. The interoperability recording shows our front end connected to another team's back end.
+- **Storage.** Users can save and load trips. We went further and added browser storage that keeps loaded trips and download preferences.
 - **Trip optimization.** The classic Traveling Salesman problem, built against the requirement to optimize any size trip in under a second — good practice in testing and efficient resource usage.
 
 ## Outcome & lessons

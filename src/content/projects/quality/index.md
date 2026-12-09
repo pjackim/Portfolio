@@ -27,11 +27,11 @@ legacyPaths: []
 
 ## Problem
 
-AI coding agents need a fast, structured, trustworthy answer to "is this code good yet?" — but raw linter output is verbose, inconsistent across tools, and expensive to re-parse on every iteration, and whatever an agent runs locally rarely matches what CI actually enforces.
+AI coding agents need a fast, structured, trustworthy answer to "is this code good yet?" Raw linter output is verbose, inconsistent across tools and expensive to re-parse each iteration, and what an agent runs locally rarely matches what CI enforces.
 
 ## Approach
 
-`quality` is a thin, zero-config Python CLI wrapped around qlty, a local, Rust-fast quality engine: `quality init` autodetects the repo's stack and writes opinionated `.qlty/` config once; `quality check` then drives qlty's bundled tools (Semgrep, Bandit, and more) plus two custom peer engines of my own, and normalizes everything through SARIF into one deterministic, category-tagged JSON report with a single `passed` gate. Output is tiered by verbosity so a clean run costs almost nothing, and the same command gates merges in CI.
+`quality` is a thin, zero-config Python CLI wrapped around qlty, a local, Rust-fast quality engine. `quality init` autodetects the repo's stack and writes opinionated `.qlty/` config once. `quality check` then drives qlty's bundled tools (Semgrep, Bandit, and more) plus two custom peer engines of my own, and normalizes everything through SARIF into one deterministic, category-tagged JSON report with a single `passed` gate. Output is tiered by verbosity so a clean run costs almost nothing, and the same command gates merges in CI.
 
 ## What I built
 
@@ -44,4 +44,4 @@ AI coding agents need a fast, structured, trustworthy answer to "is this code go
 
 ## Outcome & lessons
 
-Built over a three-day sprint (June 19–21, 2026), 58 commits. The project tracks "runtime-verified" against real tools separately from "contract-coded only" rather than claiming everything works: the core CLI, gate, tiered verbosity, tests/coverage, the agent skill, MCP server, and both custom peer engines are runtime-verified in a Docker harness (66/66 offline smoke, 104/104 full matrix). One gap it flags on itself: a qlty plugin-crash exit code is currently handled by an assumption that hasn't been confirmed against real qlty behavior — a crash that happens to return the same code as "findings exist" would slip past the current guard.
+Built over a three-day sprint (June 19–21, 2026), 58 commits. The project tracks "runtime-verified" against real tools separately from "contract-coded only" rather than claiming everything works: the core CLI, gate, tiered verbosity, tests/coverage, the agent skill, MCP server, and both custom peer engines are runtime-verified in a Docker harness (66/66 offline smoke, 104/104 full matrix). One gap it flags: a qlty plugin-crash exit code rests on an unconfirmed assumption. A crash that returns the same code as "findings exist" would slip past the current guard.

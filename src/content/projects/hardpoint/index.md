@@ -44,10 +44,10 @@ I built the mode in Unreal Engine 4 with server and client replication, using te
 
 ## What I built
 
-Hardpoint is a battle for positioning. A single point moves around the map on a timer; once a team occupies it, the point starts awarding points to that team's players and to the team as a whole, and the first team to 150 points wins.
+A single point moves around the map on a timer. Once a team occupies it, it awards points to that team's players and to the team as a whole. The first team to 150 points wins.
 
 The client asked me to make only the mode itself; the map in these images is a proof-of-concept map I designed beyond that scope.
 
 ## Outcome & lessons
 
-My source code was open-sourced on GitHub and used in the community's tournaments and leagues, and content creators built various maps around the mode. The project also exposed me to unfiltered community feedback, and gave me practice deciding when to incorporate it and when to dismiss it.
+My source code was open-sourced on GitHub and used in the community's tournaments and leagues, and content creators built various maps around the mode. It also gave me practice with unfiltered community feedback: when to incorporate it and when to dismiss it.

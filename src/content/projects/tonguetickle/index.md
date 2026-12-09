@@ -109,7 +109,7 @@ This is the second iteration of that idea. An earlier PyQt6 desktop prototype wo
 
 Two components coordinate through one shared `config.json`: a FastAPI web app on `127.0.0.1:8000`, and a `pynput` hotkey daemon. They can run as separate processes, and the one-command launcher runs the daemon on a background thread of the web process. The daemon reloads the config on every speak, so a voice picked in the browser is what the next hotkey press uses.
 
-Every TTS backend sits behind one provider interface and a priority registry, so the speak path in the app and the daemon never talks to a specific vendor; only Grok's auto-express routes are vendor-specific. The saved provider wins if it is configured; otherwise the highest-priority configured one speaks, and the offline Windows voice is always last.
+Every TTS backend sits behind one provider interface and a priority registry, so neither the app's nor the daemon's speak path talks to a specific vendor; only Grok's auto-express routes are vendor-specific. The saved provider wins if it is configured; otherwise the highest-priority configured one speaks, and the offline Windows voice is always last.
 
 ## What I built
 
@@ -130,6 +130,6 @@ All 29 commits fall on two days, July 2 and September 27, 2026. The July 2 commi
 
 I built it with Claude Code, and 22 of the 29 commits carry its co-author or session trailer. I specified the auto-express feature and its presets, set the provider order, chose to target a locally hosted Qwen3-TTS server, and tested on my own machine with real Grok calls in July 2026, which is how I found the clipped-first-word bug (per the author, July and September 2026).
 
-A fresh run of the suite on Windows with Python 3.14.2 collected 207 tests, and all 207 passed. The offline voice also rendered speech end to end through the app's own `/api/tts` endpoint with no keys set.
+A fresh run of the suite on Windows with Python 3.14.2 collected 207 tests; all 207 passed. The offline voice also rendered speech end to end through the app's own `/api/tts` endpoint with no keys set.
 
 What is not done: the Qwen3-TTS, Grok and OpenAI network paths are covered only by mocks, so I have not run a live pass on the rewritten providers. There is no system tray, no streaming synthesis (each clip is synthesized whole, then played), no CI, no installer, and no release.

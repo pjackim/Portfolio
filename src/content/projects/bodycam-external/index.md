@@ -172,4 +172,4 @@ A dispatched call is not a call that did anything. ProcessEvent returning only p
 
 A game update on 25 September added a field to the character class and shifted the pawn fields below it. The zombie spawner kept writing the old offsets, and three of four crash dumps shared one fault: the garbage collector reading a reference slot that held `0x100`, a one-byte write into what had been a null pointer. The fix resolves every field the spawner writes live, by name, kind and size, and refuses to spawn when a required one doesn't match. A check in the merge gate now holds every hand-kept offset constant that is an SDK field to the regenerated table. The fix is covered by offline checks; it had not yet been run against the live game when I committed it.
 
-Lobby-wide features live or die on replication, and several are still unproven with a second player. The code marks which half has been shown to work.
+Lobby-wide features depend on replication, and several are still unproven with a second player. The code marks which ones have been shown to work.

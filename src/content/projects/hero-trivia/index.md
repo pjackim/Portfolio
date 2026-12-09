@@ -27,6 +27,6 @@ media:
 legacyPaths: [html/Work/hero_trivia.html]
 ---
 
-Hero Trivia is a rapid prototype: a proof of concept for a rudimentary crossword puzzle built on comic-book data sets. Players are given a hint word and must answer a trivia question for each of its letters, and every game varies so the player is continuously challenged.
+Hero Trivia is a rapid-prototype proof of concept: a rudimentary crossword built on comic-book data sets. Players get a hint word and answer a trivia question for each letter. Every game varies, so players stay challenged.
 
 I built it for a freelance client with React, Hooks and NPM, converting and parsing the comic-book data files, and iterated on the design through rapid development and client feedback.

@@ -19,7 +19,7 @@ highlights:
   - Built an autonomous agent mode with a typed tool registry gated by per-tool permissions, diff-based edit review, and full revert via file snapshots.
   - Implemented a minimal JSON-RPC 2.0 MCP client so external MCP servers' tools plug straight into the agent.
   - Added a Next-Edit-Suggestions predictor that proposes the next likely edit elsewhere in the file from recent-edit history.
-  - Aggregated rich context (diagnostics, recent edits, token budgeting) with adaptive debouncing to keep latency low.
+  - Aggregated context (diagnostics, recent edits, token budgeting) with adaptive debouncing to keep latency low.
 media: []
 links: {}
 legacyPaths: []
@@ -27,18 +27,18 @@ legacyPaths: []
 
 ## Problem
 
-VS Code's built-in completions are lightweight but shallow, while chat-based coding agents are heavier and break the "always-on" typing flow. There wasn't a single extension that covered both ends — fast inline suggestions for routine code, and an escalation path to more capable models or an autonomous agent for harder tasks — without locking into one AI provider.
+VS Code's built-in completions are lightweight but shallow, while chat-based coding agents are heavier and break the "always-on" typing flow. No single extension covered both ends without locking into one AI provider: fast inline suggestions for routine code, and an escalation path to more capable models or an autonomous agent for harder tasks.
 
 ## Approach
 
-Built a model-agnostic VS Code extension around a multi-tiered delegation router: a fast route for routine completions, a heavy route that escalates to more capable models for complex logic, and specialist agent profiles for domain-specific tasks (tests, docs, security). Context sent to the model is aggregated from the prefix/suffix, current selection, nearby diagnostics, and recent edits, with budgeting to fit token limits, and adaptive debouncing tunes suggestion frequency to typing speed and network latency.
+Built a model-agnostic VS Code extension around a multi-tiered delegation router: a fast route for routine completions, a heavy route that escalates to more capable models for complex logic, and specialist agent profiles for domain-specific tasks (tests, docs, security). Context comes from the prefix/suffix, selection, nearby diagnostics and recent edits, budgeted to fit token limits. Adaptive debouncing tunes suggestion frequency to typing speed and network latency.
 
 On top of completions, the extension adds an agent platform: a typed tool registry (read/list/search/edit/create-file, an opt-in run_command) gated by a per-tool permission service, an MCP client that adapts external MCP servers' tools into the same registry, Copilot-compatible prompt files, Anthropic-style Skills discovery, and a Next-Edit-Suggestions predictor built on edit-diff history.
 
 ## What I built
 
 - **Multi-provider delegation router.** Fast/heavy/specialist routing across 17+ LLM providers with live `/models` discovery and dedicated Portkey gateway support.
-- **Rich context aggregation.** Prefix/suffix, selection, diagnostics, and recent-edit tracking with token budgeting.
+- **Context aggregation.** Prefix/suffix, selection, diagnostics, and recent-edit tracking with token budgeting.
 - **Agent mode.** An autonomous multi-step loop over a typed tool registry, per-tool permission gating (Allow Once / Always / Never), readable diff-based edit review, per-run file snapshots with full revert, and token/cost reporting per run and lifetime.
 - **MCP client.** A minimal JSON-RPC 2.0 implementation, with no external SDK, that connects stdio MCP servers and adapts their tools into the agent's registry.
 - **Prompt files and Skills.** Copilot-compatible `*.prompt.md` files and Anthropic-style `SKILL.md` discovery, both relevance-matched into the agent's system prompt or run directly.

@@ -28,10 +28,8 @@ media:
 legacyPaths: [html/Work/aes.html]
 ---
 
-Designing user interfaces first piqued my interest in programming, and by 15 I was writing software of my own. This program is one of my first substantial independent projects.
+Designing interfaces got me into programming. By 15 I was writing my own software, and this was one of my first substantial independent projects.
 
 ## What I built
 
-The program uses AES-256 as a recursive directory encryptor: its arguments let users encrypt clipboard text, single files, or entire volumes with the password they provide.
-
-Building it meant learning to read files, recurse through directories and work with foreign code, writing tests, and using GitHub.
+It is a recursive AES-256 directory encryptor. Arguments let users encrypt clipboard text, single files, or entire volumes with a password.

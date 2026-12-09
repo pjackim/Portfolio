@@ -23,4 +23,4 @@ media:
 legacyPaths: [html/Work/go_green.html]
 ---
 
-A project for a high-school class in which we could choose a topic to present; my group chose sustainability. I made the brochure in Photoshop, starting from a photo of a forest waterfall and turning half of the scene into a landfill.
+For a high-school class, my group chose sustainability as our topic. I made the brochure in Photoshop, turning half of a forest-waterfall photo into a landfill.
