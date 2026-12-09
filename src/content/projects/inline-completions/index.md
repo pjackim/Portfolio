@@ -27,7 +27,7 @@ legacyPaths: []
 
 ## Problem
 
-VS Code's built-in completions are lightweight but shallow, while chat-based coding agents are heavier and break the "always-on" typing flow. No single extension covered both ends without locking into one AI provider: fast inline suggestions for routine code, and an escalation path to more capable models or an autonomous agent for harder tasks.
+VS Code's built-in completions are lightweight but shallow, while chat-based coding agents are heavier and break the "always-on" typing flow. No single extension covered both ends (fast inline suggestions for routine code, plus an escalation path to more capable models or an autonomous agent for harder tasks) without locking into one AI provider.
 
 ## Approach
 

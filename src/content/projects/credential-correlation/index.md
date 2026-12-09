@@ -46,7 +46,7 @@ legacyPaths: [html/Work/credential_correlation.html]
 
 ## Problem
 
-People judge an account's security by its password strength, and a simple "password checker" search is the first trap for inexperienced users. I tested a password that simply repeated its username: one checker rated it "Strong", another estimated about 53 million years to crack. These tools grade the password in isolation, so they call such credentials secure.
+People often judge an account's security by its password strength, and a simple "password checker" search is the first trap for inexperienced users. I tested a password that simply repeated its username: one checker rated it "Strong", another estimated about 53 million years to crack. These tools grade the password in isolation, so they call such credentials secure.
 
 ## Approach
 
