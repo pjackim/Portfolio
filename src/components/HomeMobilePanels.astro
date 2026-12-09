@@ -60,11 +60,16 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
       </p>
       <div class="m-rows">
         <a class="m-row" href={withBase('about/')}>
-          Full story <span class="m-row__meta mono-label">~/about ›</span>
+          Full story{' '}
+          <span class="m-row__meta mono-label">
+            ~/about <span aria-hidden="true">›</span>
+          </span>
         </a>
         <a class="m-row" href={withBase('capabilities/')}>
           Capabilities{' '}
-          <span class="m-row__meta mono-label">{CAPABILITY_GROUPS.length} groups ›</span>
+          <span class="m-row__meta mono-label">
+            {CAPABILITY_GROUPS.length} groups <span aria-hidden="true">›</span>
+          </span>
         </a>
       </div>
     </div>
@@ -80,7 +85,10 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         </h2>
         <span class="m-panel__rule" aria-hidden="true"></span>
         <a class="m-panel__action" href={withBase('experience/')}>
-          log ›
+          <span class="visually-hidden">Experience</span>
+          <span>
+            log <span aria-hidden="true">›</span>
+          </span>
         </a>
       </div>
       <GitLog class="m-panel__log" idPrefix="gl-m" />
@@ -97,7 +105,10 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         </h2>
         <span class="m-panel__rule" aria-hidden="true"></span>
         <a class="m-panel__action" href={withBase('work/')}>
-          all ›
+          <span>
+            all <span aria-hidden="true">›</span>
+          </span>
+          <span class="visually-hidden">work</span>
         </a>
       </div>
       <ul class="m-reel" role="list">
