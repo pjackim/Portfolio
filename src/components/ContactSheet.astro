@@ -304,6 +304,46 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
     }
   }
 
+  /* Press feedback, mirrored by hover where there's a mouse: colour only. A row's wash is its
+     own box (the link's stretched target), the copy button takes a tone step, the close
+     button's cross goes to the accent. */
+  .sheet__row,
+  .sheet__close,
+  .sheet__copy,
+  .sheet__cta {
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+
+  .sheet__row:has(.sheet__link:active),
+  .sheet__copy:active {
+    background-color: var(--surface-2);
+  }
+
+  .sheet__close:active {
+    color: var(--accent);
+  }
+
+  .sheet__cta:active {
+    background-color: var(--accent-hover);
+  }
+
+  @media (hover: hover) {
+    .sheet__row:has(.sheet__link:hover),
+    .sheet__copy:hover {
+      background-color: var(--surface-2);
+    }
+
+    .sheet__link:hover {
+      color: var(--text);
+    }
+
+    .sheet__close:hover {
+      color: var(--accent);
+    }
+  }
+
   /* Motion (the gate, global.css): the sheet slides up, the backdrop fades in. */
   @media (prefers-reduced-motion: no-preference) {
     :global(:root:not([data-motion='off'])) .sheet,
