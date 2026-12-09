@@ -207,21 +207,19 @@ const href = withBase(`work/${id}/`);
     min-inline-size: 0;
   }
 
+  /* Titles wrap (balanced) rather than ellipsize: on cards 2 onwards the title is the only text,
+     so a cut would remove what the project is. In the fixed bento rows the cover gives up a line. */
   .card__title {
     min-inline-size: 0;
-    overflow: hidden;
     font-size: var(--step-1);
     font-weight: 500;
     line-height: 1.3;
     letter-spacing: -0.01em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-wrap: balance;
   }
 
   .card--lead .card__title {
     font-size: var(--step-3);
-    white-space: normal;
-    text-wrap: balance;
   }
 
   .card__title a {
