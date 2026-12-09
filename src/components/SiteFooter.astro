@@ -81,8 +81,10 @@ import MotionToggle from './MotionToggle.astro';
     }
 
     /* The chip at the start of its slot, and the link at the far end (not after the slot's
-       spare width). */
+       spare width). The pair needs ~324px; at 320px the link wraps under the chip rather than
+       pushing the page sideways. */
     .site-footer__end {
+      flex-wrap: wrap;
       align-self: stretch;
       justify-content: space-between;
     }
