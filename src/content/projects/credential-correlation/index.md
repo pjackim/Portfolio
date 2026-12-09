@@ -36,7 +36,7 @@ media:
   - kind: image
     src: ./gui-visualizer.webp
     alt: The tkinter visualizer comparing Green86Boot! and Boot19Green86!, colored arrows marking each shared pattern, number and character.
-    caption: Correlation matters — the visualizer shows exactly what a password gives away about its username.
+    caption: The visualizer shows exactly what a password gives away about its username.
     wide: true
   - kind: youtube
     id: 'klYKJ2U_WKk'

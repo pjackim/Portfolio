@@ -32,7 +32,7 @@ media:
   - kind: video
     src: ./database-search.mp4
     alt: Screen recording of Find Place searches, then filtering results by type (airport, heliport, balloonport) and by country.
-    caption: Querying the database efficiently and applying filters to the query.
+    caption: Type and country filters are applied to the database query itself.
     autoplay: false
   - kind: video
     src: ./interoperability.mp4

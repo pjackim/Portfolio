@@ -10,7 +10,6 @@ order: 7
 capabilities: [offensive-security]
 stack: [C++, CLI, Testing, GitHub]
 highlights:
-  - Command-line arguments choose the target — clipboard text, a single file, or an entire volume — encrypted with the provided password.
   - Wrote the file reading and recursive directory traversal that let it encrypt whole directory trees.
   - Worked with foreign code as part of the cipher implementation.
   - Wrote tests, and used GitHub along the way.

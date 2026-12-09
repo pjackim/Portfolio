@@ -22,7 +22,7 @@ media:
   - kind: video
     src: ./fov-widening.mp4
     alt: A first-person view of a sword facing an axe-wielding dummy in a bare test map, with the field of view widening so the dummy appears smaller.
-    caption: Field-of-view demo recording. Field of view was the gameplay option that proved very popular with users.
+    caption: Widening the field of view, the gameplay option that proved very popular with users.
     wide: true
   - kind: image
     src: ./cosmetic-menu.webp
