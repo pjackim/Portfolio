@@ -134,6 +134,36 @@ const stopStyle = (i: number) =>
     background-color: var(--accent);
   }
 
+  /* Narrow phones: the date moves above the title (as the Experience log's does), so the title
+     and text get the full width beside the rail instead of a ~170px column. The node moves up
+     level with the date. */
+  @media (width < 30rem) {
+    .timeline__stop {
+      grid-template-columns: 1rem minmax(0, 1fr);
+      grid-template-areas:
+        'mark when'
+        'mark title'
+        'mark text';
+      column-gap: var(--space-s);
+    }
+
+    .timeline__when {
+      padding-block-start: 0;
+    }
+
+    .timeline__title {
+      margin-block-start: var(--space-3xs);
+    }
+
+    .timeline__mark::after {
+      inset-block-start: 4px;
+    }
+
+    .timeline__stop[data-now] .timeline__mark::after {
+      inset-block-start: 1px;
+    }
+  }
+
   .timeline__title {
     grid-area: title;
     font-size: var(--step-1);
