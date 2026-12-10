@@ -530,11 +530,27 @@ const navItems: {
     }
   }
 
-  /* At 320px even the bare labels need the smaller mono size and tighter tracking. */
+  /* At 320px even the bare labels need the smaller mono size and tighter tracking, and every
+     pixel of the row: Chromium on desktop Linux at 1× rounds each glyph's advance to a whole
+     pixel (0.6em × 11px = 6.6px is laid out as 7px), which costs the four labels about 10px.
+     The logo gives up the empty 8px beside it (its 44px target stays, drawn by ::after, like
+     the theme switch's), so logo, nav and switch sit 0.5rem apart. */
   @media (width < 22.5rem) {
     .site-header__inner {
       margin-inline: 0.5rem;
       gap: 0.5rem;
+    }
+
+    .phone-brand {
+      position: relative;
+      min-inline-size: var(--logo-size);
+    }
+
+    .phone-brand::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: calc((var(--logo-size) - 2.75rem) / 2);
     }
 
     .phone-nav__row {

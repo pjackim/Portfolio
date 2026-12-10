@@ -93,6 +93,69 @@ async function expectAllLabelsShown(page: Page, where: string): Promise<void> {
   expect(cut, `${where}: labels cut short`).toEqual([]);
 }
 
+/**
+ * The phone nav's labels still show whole when glyphs are laid out on whole pixels, as
+ * Chromium does on Linux at a device scale factor of 1: there it turns subpixel positioning
+ * off (ui/gfx/font_render_params_linux.cc) and Blink rounds each glyph's advance to the
+ * nearest pixel (SkScalarRoundToInt, platform/fonts/skia/skia_text_metrics.cc). macOS, Windows
+ * and 2×+ phones keep fractional advances, so without this a cut label only shows on a Linux
+ * runner. The labels are monospace (Geist Mono, every glyph one advance), so each label's
+ * advance is its text width over its glyph count less the tracking; every glyph is widened by
+ * round(advance) − advance (when positive: rounding down only narrows) through the row's
+ * letter-spacing, which Blink adds after each glyph's advance, and the bar is checked again.
+ * At 11px (6.6px advances) that is 0.4px a glyph, about 10px across the four labels.
+ */
+async function expectLabelsFitWholePixels(page: Page, where: string): Promise<void> {
+  const rows = page.locator('.phone-nav__row');
+  const tracking = (els: Element[]) =>
+    els.map(
+      (el) =>
+        parseFloat(getComputedStyle(el.querySelector('.phone-nav__label')!).letterSpacing) || 0,
+    );
+  const fractional = await rows.evaluateAll(tracking);
+  const { advances, widened } = await rows.evaluateAll((els) => {
+    const advances: number[] = [];
+    const widened: number[] = [];
+    for (const row of els as HTMLElement[]) {
+      const label = row.querySelector('.phone-nav__label')!;
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const spacing = parseFloat(getComputedStyle(label).letterSpacing) || 0;
+      const advance = text.getBoundingClientRect().width / label.textContent!.length - spacing;
+      advances.push(advance);
+      widened.push(spacing + Math.max(0, Math.round(advance) - advance));
+      row.style.letterSpacing = `${widened.at(-1)}px`;
+    }
+    return { advances, widened };
+  });
+  // One advance for all four labels, or the per-label average above isn't every glyph's.
+  for (const advance of advances) {
+    expect(advance, `${where}: monospace`).toBeCloseTo(advances[0]!, 2);
+  }
+  // Reduced motion still runs a 0.01ms transition: wait until the widening is laid out.
+  const laidOut = async (want: number[]) =>
+    expect
+      .poll(
+        async () =>
+          (await rows.evaluateAll(tracking)).every((got, i) => Math.abs(got - want[i]!) < 0.01),
+        { message: where },
+      )
+      .toBe(true);
+  await laidOut(widened);
+  await expectAllLabelsShown(page, `${where}, whole-pixel advances`);
+  for (const item of await page.locator('.phone-nav__item').all()) {
+    const column = await box(item);
+    const row = await box(item.locator('.phone-nav__row'));
+    expect(row.x + row.width, `${where}, whole-pixel advances`).toBeLessThanOrEqual(
+      column.x + column.width + 0.5,
+    );
+  }
+  await rows.evaluateAll((els) => {
+    for (const row of els as HTMLElement[]) row.style.removeProperty('letter-spacing');
+  });
+  await laidOut(fractional);
+}
+
 /** `wide` has grown: it holds more spare width beyond its own content than `narrow`. */
 async function expectGrown(wide: Locator, narrow: Locator, where: string): Promise<void> {
   await expect
@@ -522,6 +585,32 @@ test.describe('phone header at 320px', () => {
         const row = await box(item.locator('.phone-nav__row'));
         expect(row.x + row.width, where).toBeLessThanOrEqual(column.x + column.width + 0.5);
       }
+    }
+  });
+});
+
+test.describe('phone header under whole-pixel glyph advances', () => {
+  test('phone nav: every label shows whole at 320px and 360px with glyphs on whole pixels, idle, active or current', async ({
+    page,
+  }) => {
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      await gotoRel(page, '');
+      await expect(page.locator('.phone-nav .is-active, .phone-nav [aria-current]')).toHaveCount(0);
+      await expectLabelsFitWholePixels(page, `${width}px, home, idle`);
+      for (const id of IDS) {
+        await page
+          .locator(`#${id}-m`)
+          .evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+        await expect(phoneItem(page, id)).toHaveClass(/\bis-active\b/);
+        await expect(phoneItem(page, id)).toHaveCSS('flex-grow', '3.4');
+        await expectLabelsFitWholePixels(page, `${width}px, home, ${id} active`);
+      }
+      await gotoRel(page, 'work/');
+      await expect(phoneItem(page, 'work')).toHaveCSS('flex-grow', '3.4');
+      await expectLabelsFitWholePixels(page, `${width}px, work, current`);
+      await gotoRel(page, 'capabilities/');
+      await expectLabelsFitWholePixels(page, `${width}px, capabilities, idle`);
     }
   });
 });
