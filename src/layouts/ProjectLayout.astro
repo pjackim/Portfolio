@@ -22,8 +22,9 @@
  * it; and a figure lightbox (Lightbox) when any figure is an image.
  *
  * The body is a held region (`data-net-hold`, src/lib/net-bootstrap.ts): a short page puts its
- * figures inside a phone's lazy-load distance, so until the page has loaded they wait and the
- * cover (the LCP image) has the line to itself.
+ * figures inside a phone's lazy-load distance, so until the page has loaded the off-screen ones
+ * wait and the cover (the LCP image) has the line to itself; a figure already on screen is never
+ * held.
  */
 import type { MarkdownHeading } from 'astro';
 import Arrow from '../components/Arrow.astro';

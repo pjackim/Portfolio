@@ -201,7 +201,7 @@ const caption = item.caption;
 
   :global(html[data-net-holding] [data-net-hold])
     .figure[data-kind='image']
-    .figure__frame::before {
+    .figure__frame:has(:global(img:not([data-net-shown])))::before {
     content: '';
   }
 

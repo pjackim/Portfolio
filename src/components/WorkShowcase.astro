@@ -17,8 +17,9 @@
  *
  * A held region (`data-net-hold`, src/lib/net-bootstrap.ts): on a phone every row thumbnail and
  * the next section's lead sit inside the lazy-load distance, so until the page has loaded only
- * the priority cover is fetched. Both keep their boxes meanwhile (the thumbnails are laid over
- * their rows, a lead's frame has its own ratio).
+ * the priority cover and whatever is already on screen are fetched (only off-screen images are
+ * held). Both keep their boxes meanwhile (the thumbnails are laid over their rows, a lead's
+ * frame has its own ratio).
  */
 import { Picture } from 'astro:assets';
 import { GROUP_LABELS } from '../data/taxonomy';
@@ -320,7 +321,8 @@ const items = projects.map((p, i) => ({
   /* A held cover (not the priority one: out of layout until the page has loaded,
      src/lib/net-bootstrap.ts) leaves an empty ::before of its box in its place, so the frame
      keeps its size in every engine. */
-  :global(html[data-net-holding]) .lead__media:has(:global(img[data-net-img='']))::before {
+  :global(html[data-net-holding])
+    .lead__media:has(:global(img[data-net-img='']:not([data-net-shown])))::before {
     content: '';
     display: block;
     inline-size: 100%;
