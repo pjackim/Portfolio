@@ -22,6 +22,15 @@
  * Events on `document`: `net:check` (re-evaluate; `detail: 'slow'` forces slow), `net:change`
  * (the verdict changed). `<html data-net-busy>` is set in slow mode until the upgrade queue
  * drains (net.ts).
+ *
+ * Held media: below-the-fold images that every engine would still fetch with the first frame
+ * (they sit inside the lazy-load distance on a phone) must not share the line with the page's
+ * priority image. `<html data-net-holding>` is set here, before anything is parsed, and dropped a
+ * second after `load`, or at once on the reader's first scroll, tap or key; while it is set,
+ * every adaptive image inside a `[data-net-hold]` region except the priority one is
+ * `display: none` (global.css), the one state in which no engine lazy-loads an image. A region
+ * keeps each held image's box without it (a frame with a ratio of its own, or a stand-in).
+ * Without JS nothing is held.
  */
 export const NET_BOOTSTRAP = String.raw`{
   const d = document.documentElement;
@@ -70,6 +79,12 @@ export const NET_BOOTSTRAP = String.raw`{
     document.dispatchEvent(new Event('net:change'));
   };
   set(mode());
+  d.dataset.netHolding = '';
+  const free = () => delete d.dataset.netHolding;
+  addEventListener('load', () => setTimeout(free, 1000), { once: true });
+  for (const t of ['scroll', 'pointerdown', 'keydown']) {
+    addEventListener(t, free, { once: true, passive: true });
+  }
   const see = (records) => {
     for (const r of records) {
       for (const n of r.addedNodes) {

@@ -14,6 +14,11 @@
  * The capability filter (WorkFilter) hides rows and ticks through their `data-capabilities`
  * (pure CSS); the script keeps the lead, the count and the empty state in step with it.
  * Without JS the first project stays in the lead and the controls are not shown.
+ *
+ * A held region (`data-net-hold`, src/lib/net-bootstrap.ts): on a phone every row thumbnail and
+ * the next section's lead sit inside the lazy-load distance, so until the page has loaded only
+ * the priority cover is fetched. Both keep their boxes meanwhile (the thumbnails are laid over
+ * their rows, a lead's frame has its own ratio).
  */
 import { Picture } from 'astro:assets';
 import { GROUP_LABELS } from '../data/taxonomy';
@@ -56,6 +61,7 @@ const items = projects.map((p, i) => ({
   aria-labelledby={`${id}-title`}
   data-showcase
   data-filter-group
+  data-net-hold
 >
   <div class="showcase__head">
     <h2 class="showcase__title" id={`${id}-title`}>
@@ -309,6 +315,16 @@ const items = projects.map((p, i) => ({
     border-radius: calc(var(--radius-s) - 1px);
     object-fit: cover;
     object-position: top center;
+  }
+
+  /* A held cover (not the priority one: out of layout until the page has loaded,
+     src/lib/net-bootstrap.ts) leaves an empty ::before of its box in its place, so the frame
+     keeps its size in every engine. */
+  :global(html[data-net-holding]) .lead__media:has(:global(img[data-net-img='']))::before {
+    content: '';
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
   }
 
   .lead__corner {

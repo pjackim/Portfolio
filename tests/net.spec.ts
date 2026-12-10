@@ -12,6 +12,9 @@
  * - A measured stall (a hero still arriving after 3 s) marks the tab slow, even across a reload,
  *   and a later fast, large fetch clears the mark; an explicit override disables all of it.
  * - Density: heroes, cards and the phone reel get a candidate that covers 2× and 3× screens.
+ * - Held media: until the page has loaded, only the priority image of /work/ is fetched; the
+ *   images of its held regions (inside a phone's lazy-load distance) wait, then load. Nothing is
+ *   held without JavaScript.
  * Runs on desktop Chromium and mobile WebKit at a desktop width (the media loops' slow-mode
  * behaviour is in media.spec.ts). playwright.config.ts pins `net=fast` for every other spec.
  */
@@ -37,6 +40,7 @@ declare global {
     __netChanges?: number;
     __netAtParse?: string | null;
     __netShifts?: { value: number; at: number; sources: string[] }[];
+    __heldUntil?: number;
   }
 }
 
@@ -528,6 +532,86 @@ test.describe('measured verdict', () => {
     // It was slow when the page loaded, and one change took it back.
     expect(await page.evaluate(() => window.__netChanges)).toBe(1);
     expect(await painted(page.locator(HERO))).toBe(true);
+  });
+});
+
+/**
+ * Held media (src/lib/net-bootstrap.ts): fetched with the first frame, the /work/ row thumbnails
+ * and archive lead finished just before or just after that frame was shown, and Lighthouse's
+ * simulated LCP (which loads everything that finished before the observed paint alongside the
+ * cover) jumped between ~1.8 s and ~2.6 s against a 2.5 s budget.
+ */
+test.describe('held media', () => {
+  /** The one priority image of each page (strict: a second one would fail the locator). */
+  const PRIORITY: Record<string, string> = {
+    'work/': '.lead__img[data-net-img="priority"]',
+  };
+  const HELD = '[data-net-hold] img[data-net-img]:not([data-net-img="priority"])';
+
+  for (const [layout, viewport] of [
+    ['phone', { width: 412, height: 823 }],
+    ['desktop', { width: 1280, height: 800 }],
+  ] as const) {
+    test.describe(layout, () => {
+      test.use({ viewport });
+
+      for (const [path, selector] of Object.entries(PRIORITY)) {
+        test(`${path}: the priority image is alone on the line until the page has loaded`, async ({
+          page,
+        }) => {
+          await page.addInitScript(() => {
+            new MutationObserver(() => {
+              if (window.__heldUntil !== undefined) return;
+              if (!document.documentElement.hasAttribute('data-net-holding')) {
+                window.__heldUntil = performance.now();
+              }
+            }).observe(document, { subtree: true, attributeFilter: ['data-net-holding'] });
+          });
+          const fetched: string[] = [];
+          page.on('request', (request) => {
+            if (IMAGE_URL.test(request.url())) fetched.push(new URL(request.url()).pathname);
+          });
+          await gotoRel(page, path);
+
+          const priority = page.locator(selector);
+          await expect(priority).toHaveJSProperty('loading', 'eager');
+          await expect(priority).toHaveJSProperty('fetchPriority', 'high');
+          await page.waitForFunction(() => window.__heldUntil !== undefined, null, {
+            timeout: 10_000,
+          });
+          const before = await page.evaluate(() =>
+            performance
+              .getEntriesByType('resource')
+              .filter((entry) => entry.startTime < window.__heldUntil!)
+              .map((entry) => new URL(entry.name).pathname),
+          );
+          const held = await page.locator(HELD).all();
+          const heldPaths = new Set(
+            (await Promise.all(held.map((img) => candidatePaths(img)))).flatMap((s) => [...s]),
+          );
+          const priorityPaths = await candidatePaths(priority);
+          expect(held.length).toBeGreaterThan(0);
+          expect(before.filter((p) => heldPaths.has(p))).toEqual([]);
+          expect(before.some((p) => priorityPaths.has(p))).toBe(true);
+
+          // Released: the first held image with a box loads once it is on screen.
+          const next = page.locator(HELD).filter({ visible: true }).first();
+          await next.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await expect.poll(() => painted(next), { timeout: 15_000 }).toBe(true);
+          expect(fetched.filter((p) => priorityPaths.has(p))).toHaveLength(1);
+        });
+      }
+    });
+  }
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false, viewport: { width: 412, height: 823 } });
+
+    test('nothing is held', async ({ page }) => {
+      await gotoRel(page, 'work/');
+      await expect(page.locator('html')).not.toHaveAttribute('data-net-holding');
+      await expect(page.locator('.work-row__thumb').first()).toBeVisible();
+    });
   });
 });
 

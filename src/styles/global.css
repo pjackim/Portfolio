@@ -178,6 +178,13 @@ a {
   color: var(--text-subtle);
 }
 
+/* Held media (src/lib/net-bootstrap.ts): until a second after load, or the reader's first
+   scroll, tap or key, the adaptive images of a [data-net-hold] region stay out of layout, so
+   their requests never share the line with the page's priority image (the LCP). */
+html[data-net-holding] [data-net-hold] img[data-net-img]:not([data-net-img='priority']) {
+  display: none;
+}
+
 /* ── Buttons (hero CTAs, 404) — 44px tall ───────────────────────────────── */
 
 .button {
