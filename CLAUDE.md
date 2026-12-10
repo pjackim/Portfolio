@@ -249,7 +249,10 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
   sets `html[data-net]` to `slow` or `save`; `src/scripts/net.ts` upgrades images to full
   quality one at a time. `localStorage.net` = `fast|slow|save` overrides detection (the tests
   pin `fast`). Loops show their poster first on a slow connection and never auto-start under
-  Save-Data.
+  Save-Data. A `[data-net-hold]` region (each `/work/` showcase, a project's body) keeps its
+  adaptive images out of layout, so unfetched, until a second after `load` or the first scroll
+  (`html[data-net-holding]`, `global.css`): only the priority image loads with the first frame.
+  A held image's box must not depend on it (a frame with its own ratio, or a stand-in).
 - **Client JS** — hand-written modules in `src/scripts/` (theme, motion/motion-toggle,
   video, youtube, lightbox, work-filter, hero, case-index, etc.), each imported by the
   component that needs it, plus Astro's built-in hover prefetch. Motion is user-toggleable
