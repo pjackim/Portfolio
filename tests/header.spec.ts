@@ -7,9 +7,9 @@
  *   item's bar fills once its section has been reached, the nearest section to the header is
  *   `.is-active`, and at the top of the page nothing is marked. Off the home page the current
  *   page's item carries `aria-current` instead, and Capabilities underlines itself on its own page.
- * - Phones (under 40rem): the segmented bar — the logo, the same four items (the active or
- *   current one grows and shows its label; sections read fill grey, only the active one is the
- *   accent) and the theme switch. Work goes to /work/; About, Experience and Contact to the home
+ * - Phones (under 40rem): the segmented bar — the logo, the same four items (every item always
+ *   shows its label; the active or current one grows; sections read fill grey, only the active
+ *   one is the accent) and the theme switch. Work goes to /work/; About, Experience and Contact to the home
  *   page's panels (Contact is a button for the sheet off the home page). Without script, About
  *   is the default on the home page. At 320px every item keeps a 24px target (WCAG 2.5.8) and
  *   the bar fits the viewport.
@@ -70,21 +70,48 @@ async function expectLogoTransparent(page: Page, where: string): Promise<void> {
   expect(drawn.y + drawn.height, where).toBeLessThanOrEqual(tile.y + tile.height + 0.5);
 }
 
-const widthsOf = (items: Locator) =>
-  items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-
-/** Every item the same width (nothing is grown), to the pixel. */
-async function expectEqualWidths(items: Locator, where: string): Promise<void> {
-  const widths = await widthsOf(items);
-  expect(widths, where).toHaveLength(4);
-  for (const width of widths) expect(Math.abs(width - widths[0]!), where).toBeLessThan(1);
+/**
+ * Every phone nav item names its destination: its label is visible, opaque, and drawn whole
+ * inside the item (not cut to an ellipsis).
+ */
+async function expectAllLabelsShown(page: Page, where: string): Promise<void> {
+  const labels = page.locator('.phone-nav__label');
+  await expect(labels).toHaveText(['About', 'Experience', 'Work', 'Contact']);
+  for (const label of await labels.all()) {
+    await expect(label, where).toBeVisible();
+    await expect(label, where).toHaveCSS('opacity', '1');
+  }
+  const cut = await labels.evaluateAll((els) =>
+    els
+      .filter((el) => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        return text.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.5;
+      })
+      .map((el) => el.textContent),
+  );
+  expect(cut, `${where}: labels cut short`).toEqual([]);
 }
 
-/** `wide` has grown (flex 3.4) past twice `narrow`'s width — once the flex change has landed. */
+/** `wide` has grown: it holds more spare width beyond its own content than `narrow`. */
 async function expectGrown(wide: Locator, narrow: Locator, where: string): Promise<void> {
   await expect
-    .poll(async () => (await box(wide)).width / (await box(narrow)).width, { message: where })
-    .toBeGreaterThan(2);
+    .poll(
+      async () => {
+        const [a, b] = await Promise.all(
+          [wide, narrow].map((item) =>
+            item.evaluate((el) => {
+              const content = document.createRange();
+              content.selectNodeContents(el.querySelector('.phone-nav__row')!);
+              return el.getBoundingClientRect().width - content.getBoundingClientRect().width;
+            }),
+          ),
+        );
+        return a! - b!;
+      },
+      { message: where },
+    )
+    .toBeGreaterThan(4);
 }
 
 /**
@@ -324,13 +351,10 @@ test.describe('phone header', () => {
     ]);
 
     // At the top, once the scroll-spy has run (it drops About's no-script default): nothing
-    // active, four equal items, no label showing.
+    // active, and every item still names its destination.
     await expect(page.locator('.phone-nav [data-default-active]')).toHaveCount(0);
     await expect(page.locator('.phone-nav .is-active, .phone-nav [aria-current]')).toHaveCount(0);
-    await expectEqualWidths(items, 'home, top');
-    for (const id of IDS) {
-      await expect(phoneItem(page, id).locator('.phone-nav__label')).toHaveCSS('opacity', '0');
-    }
+    await expectAllLabelsShown(page, 'home, top');
   });
 
   test('phone nav: the section being read grows, shows its label and colours in; earlier ones fill grey', async ({
@@ -351,8 +375,7 @@ test.describe('phone header', () => {
     await expect(experience).toHaveClass(/\bis-active\b/);
     await expect(page.locator('.phone-nav .is-active')).toHaveCount(1);
     await expectGrown(experience, about, 'Experience active');
-    await expect(experience.locator('.phone-nav__label')).toHaveCSS('opacity', '1');
-    await expect(about.locator('.phone-nav__label')).toHaveCSS('opacity', '0');
+    await expectAllLabelsShown(page, 'Experience active');
     await expect(experience).toHaveCSS('color', text);
     await expect(experience.locator('.phone-nav__idx')).toHaveCSS('color', accent);
     await expect(about).toHaveCSS('color', muted);
@@ -394,14 +417,15 @@ test.describe('phone header', () => {
     await gotoRel(page, 'work/credential-correlation/');
     await expect(phoneItem(page, 'work')).toHaveAttribute('aria-current', 'true');
 
-    // A page outside the four sections marks nothing: four equal, idle items.
+    // A page outside the four sections marks nothing, and still shows every label at 375px.
+    await page.setViewportSize({ width: 375, height: 812 });
     await gotoRel(page, 'capabilities/');
     await expect(
       page.locator(
         '.phone-nav .is-active, .phone-nav [aria-current], .phone-nav [data-default-active]',
       ),
     ).toHaveCount(0);
-    await expectEqualWidths(page.locator('.phone-nav__item'), 'capabilities');
+    await expectAllLabelsShown(page, 'capabilities');
   });
 });
 
@@ -416,11 +440,7 @@ test.describe('phone header without scripting', () => {
     await expect(page.locator('.phone-nav [data-default-active]')).toHaveCount(1);
     await expect(about).toHaveAttribute('data-default-active', '');
     await expectGrown(about, phoneItem(page, 'experience'), 'About, no script');
-    await expect(about.locator('.phone-nav__label')).toHaveCSS('opacity', '1');
-    await expect(phoneItem(page, 'experience').locator('.phone-nav__label')).toHaveCSS(
-      'opacity',
-      '0',
-    );
+    await expectAllLabelsShown(page, 'About, no script');
     await expect(about).toHaveCSS('color', await tokenColor(page, '--text'));
     await expect(about.locator('.phone-nav__idx')).toHaveCSS(
       'color',
@@ -437,7 +457,7 @@ test.describe('phone header without scripting', () => {
     await expect(
       page.locator('.phone-nav [data-default-active], .phone-nav [aria-current]'),
     ).toHaveCount(0);
-    await expectEqualWidths(page.locator('.phone-nav__item'), 'capabilities, no script');
+    await expectAllLabelsShown(page, 'capabilities, no script');
   });
 });
 
@@ -447,7 +467,7 @@ test.describe('phone header at 320px', () => {
   test('phone header at 320px: every nav item at least 24px wide, and the bar fits the viewport', async ({
     page,
   }) => {
-    for (const route of ['', 'work/']) {
+    for (const route of ['', 'work/', 'capabilities/']) {
       const where = route || 'home';
       await gotoRel(page, route);
       const toggle = page.locator('.phone-theme [data-theme-toggle]');
@@ -473,7 +493,8 @@ test.describe('phone header at 320px', () => {
         await page.locator('.site-header').evaluate((el) => el.scrollWidth <= el.clientWidth),
         where,
       ).toBe(true);
-      // Each label is cut inside its own item (an ellipsis), never spilling into the next.
+      // Every label shows whole, active or idle, and stays inside its own item.
+      await expectAllLabelsShown(page, where);
       for (const item of await page.locator('.phone-nav__item').all()) {
         const column = await box(item);
         const row = await box(item.locator('.phone-nav__row'));
