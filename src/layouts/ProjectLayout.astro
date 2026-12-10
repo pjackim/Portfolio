@@ -20,6 +20,11 @@
  * from the Markdown body's `h2`s plus Figures, when there are at least two sections — with `wide`
  * figures and paired blocks then breaking out to the right only (3–12, the same width), clear of
  * it; and a figure lightbox (Lightbox) when any figure is an image.
+ *
+ * The body is a held region (`data-net-hold`, src/lib/net-bootstrap.ts): a short page puts its
+ * figures inside a phone's lazy-load distance, so until the page has loaded the off-screen ones
+ * wait and the cover (the LCP image) has the line to itself; a figure already on screen is never
+ * held.
  */
 import type { MarkdownHeading } from 'astro';
 import Arrow from '../components/Arrow.astro';
@@ -107,7 +112,7 @@ const indexed = sections.length >= 2;
 
     <CaseHero project={project} video={heroVideo} />
 
-    <div class:list={['case__body', indexed && 'case__body--indexed']}>
+    <div class:list={['case__body', indexed && 'case__body--indexed']} data-net-hold>
       {indexed && <CaseIndex class="case__index" items={sections} />}
       <section class="case__block case__tldr" aria-labelledby="tldr-title">
         <h2 class="case__label mono-label" id="tldr-title">
@@ -159,15 +164,6 @@ const indexed = sections.length >= 2;
 
   <PrevNext class="case__prev-next container" prev={prev} next={next} />
 </BaseLayout>
-
-<script>
-  // Lifts the gallery's early skip (see the .case__figures rule below) a second after load, well
-  // clear of the cover's paint, so the figures' requests never share the line with it.
-  const release = () =>
-    setTimeout(() => document.documentElement.setAttribute('data-page-loaded', ''), 1000);
-  if (document.readyState === 'complete') release();
-  else addEventListener('load', release, { once: true });
-</script>
 
 <style>
   .case {
@@ -286,22 +282,6 @@ const indexed = sections.length >= 2;
   .case__figures {
     display: grid;
     row-gap: var(--space-xl);
-  }
-
-  /* Phones: a lazy image still loads once it is within a few thousand px of the viewport, and a
-     short page puts the gallery there, so its posters compete with the cover (the LCP image).
-     For the first second after load (the script below then sets [data-page-loaded]),
-     content-visibility keeps each gallery figure's rendering, and so its requests, off until it
-     nears the viewport; after that nothing is skipped, so the lightbox and everything else see
-     the plain page. The
-     placeholder is taller than any figure and caption, so a layout query on a skipped figure
-     never overlaps its neighbour. Wider screens lay the figures out as subgrids, which this
-     containment would break. */
-  @media (width < 64rem) {
-    :global(html:not([data-page-loaded])) .case__figures > :global(.figure) {
-      content-visibility: auto;
-      contain-intrinsic-block-size: auto 26rem;
-    }
   }
 
   :global(.case__prev-next) {

@@ -71,7 +71,7 @@ const linkList: LinkEntry[] = (Object.keys(LINK_LABELS) as LinkKind[]).flatMap((
               </li>
             ) : (
               <li>
-                <span class="project-meta__link-private" aria-label={`${label} — not public`}>
+                <span class="project-meta__link-private">
                   <span class="project-meta__link-label">{label}</span>
                   <span class="project-meta__link-private-note">Private</span>
                 </span>
@@ -163,7 +163,7 @@ const linkList: LinkEntry[] = (Object.keys(LINK_LABELS) as LinkKind[]).flatMap((
   }
 
   .project-meta__link-private .project-meta__link-label {
-    text-decoration-color: var(--text-subtle);
+    text-decoration-line: none;
   }
 
   .project-meta__link-private-note {

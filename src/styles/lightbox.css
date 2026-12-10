@@ -178,7 +178,7 @@
 }
 
 .lightbox__caption {
-  max-inline-size: 72ch;
+  max-inline-size: calc(72 * var(--ch));
   margin-inline: auto;
   padding: 0 var(--gutter) var(--space-m);
   color: var(--text-muted);

@@ -15,7 +15,7 @@ highlights:
   - 'Our team applied CMMI: configuration and change management, baselines, record keeping, integrity and maintainability audits, and peer evaluation.'
   - Database search that queries efficiently and filters results by place type and country.
   - A front end that follows shared protocols to work with any team's back end, demonstrated against another team's server.
-  - My team went above and beyond with browser storage that keeps loaded trips and download preferences.
+  - My team went further, adding browser storage that keeps loaded trips and download preferences.
   - Traveling Salesman trip optimization, built against the requirement to optimize any size trip in under a second.
 cover: ./cover.webp
 coverAlt: Trip Planner map in the T22 2 Eazy app, with a multi-stop trip drawn in blue lines across the world and a place pop-up.
@@ -84,7 +84,7 @@ Places come from a database, queried efficiently with filters applied to the que
 
 ### Interoperability
 
-Each team followed shared protocols so any team's front end could work with any team's back end, and vice versa. The interoperability recording shows our front end connected to another team's back end.
+Each team followed shared protocols so any team's front end could work with any team's back end. The interoperability recording shows our front end connected to another team's back end.
 
 </div>
 
@@ -92,7 +92,7 @@ Each team followed shared protocols so any team's front end could work with any 
 
 ### Storage
 
-Users can save and load trips. We went above and beyond and added browser storage that keeps loaded trips and download preferences.
+Users can save and load trips. We went further and added browser storage that keeps loaded trips and download preferences.
 
 </div>
 

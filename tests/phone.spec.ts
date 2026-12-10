@@ -34,6 +34,21 @@ test('home: the hero, then the four sections as snap panels', async ({ page }) =
   }
 });
 
+test('the panels’ terse links are named for where they go', async ({ page }) => {
+  await gotoRel(page, '');
+  // The visible mono labels stay terse ("log ›", "all ›"); the name names the destination and
+  // contains the visible word (WCAG 2.5.3), without the decorative chevron.
+  const names = {
+    '#about-m .m-row[href$="/about/"]': 'Full story ~/about',
+    '#about-m .m-row[href$="/capabilities/"]': /^Capabilities \d+ groups$/,
+    '#experience-m .m-panel__action': 'Experience log',
+    '#work-m .m-panel__action': 'all work',
+  };
+  for (const [selector, name] of Object.entries(names)) {
+    await expect(page.locator(selector)).toHaveAccessibleName(name);
+  }
+});
+
 test('the sticky bar opens the contact sheet, and Escape closes it', async ({ page }) => {
   await gotoRel(page, '');
   // Hidden while the hero (a full chapter of its own) is on screen; pinned once past it.

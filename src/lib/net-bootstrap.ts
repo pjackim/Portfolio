@@ -22,6 +22,21 @@
  * Events on `document`: `net:check` (re-evaluate; `detail: 'slow'` forces slow), `net:change`
  * (the verdict changed). `<html data-net-busy>` is set in slow mode until the upgrade queue
  * drains (net.ts).
+ *
+ * Held media: only off-screen images are held. Below-the-fold images that every engine would
+ * still fetch with the first frame (they sit inside the lazy-load distance on a phone) must not
+ * share the line with the page's priority image. `<html data-net-holding>` is set here, before
+ * anything is parsed, and dropped a second after `load`, on the reader's first scroll, tap or
+ * key, or on a back/forward-cache restore; while it is set, every adaptive image inside a
+ * `[data-net-hold]` region except the priority one and those marked `data-net-shown` is
+ * `display: none` (global.css), the one state in which no engine lazy-loads an image. An image
+ * whose box (its frame or row, or for one laid over others the box it is positioned in) meets
+ * the viewport is never held: from the first frame until the first frame after parsing ends,
+ * one pass per frame (in `requestAnimationFrame`, so before that frame's own layout and paint,
+ * all reads before any write), and once more at `load` once fonts have settled the layout, marks
+ * it `data-net-shown`, and the frame that paints it also requests it. A region keeps each held
+ * image's box without it (a frame with a ratio of its own, or a stand-in). Without JS nothing is
+ * held.
  */
 export const NET_BOOTSTRAP = String.raw`{
   const d = document.documentElement;
@@ -70,6 +85,44 @@ export const NET_BOOTSTRAP = String.raw`{
     document.dispatchEvent(new Event('net:change'));
   };
   set(mode());
+  d.dataset.netHolding = '';
+  const free = () => delete d.dataset.netHolding;
+  for (const t of ['scroll', 'pointerdown', 'keydown']) {
+    addEventListener(t, free, { once: true, passive: true });
+  }
+  const held =
+    '[data-net-hold] img[data-net-img]:not([data-net-img="priority"]):not([data-net-shown])';
+  // The box a held image would take: its frame (the parent, or the picture's), or for one laid
+  // over others (position: absolute) the box it is positioned in.
+  const frame = (img) => {
+    let e = img.parentNode.nodeName === 'PICTURE' ? img.parentNode.parentNode : img.parentNode;
+    if (getComputedStyle(img).position === 'absolute') {
+      while (e !== d && getComputedStyle(e).position === 'static') e = e.parentNode;
+    }
+    return e;
+  };
+  const look = () => {
+    if (d.dataset.netHolding === undefined) return;
+    const boxes = [];
+    for (const img of document.querySelectorAll(held)) {
+      boxes.push([img, frame(img).getBoundingClientRect()]);
+    }
+    for (const [img, b] of boxes) {
+      if (b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth) {
+        img.dataset.netShown = '';
+      }
+    }
+    if (document.readyState === 'loading') requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+  addEventListener(
+    'load',
+    () => {
+      look();
+      setTimeout(free, 1000);
+    },
+    { once: true },
+  );
   const see = (records) => {
     for (const r of records) {
       for (const n of r.addedNodes) {
@@ -90,7 +143,9 @@ export const NET_BOOTSTRAP = String.raw`{
     { once: true },
   );
   addEventListener('pageshow', (e) => {
-    if (e.persisted) sync();
+    if (!e.persisted) return;
+    free();
+    sync();
   });
   if (c && c.addEventListener) c.addEventListener('change', sync);
   document.addEventListener('net:check', sync);

@@ -51,4 +51,4 @@ Reverse engineering came first: dumping the game's objects with ILSpy and discov
 
 ## Outcome & lessons
 
-After falling in love with the process, I independently created a curriculum around this codebase, which I had designed specifically for beginners, and taught students aged 18–20 the fundamentals of game hacking in Unity Engine games. The dynamic, automated menu system made it a great learning environment. There are many avenues for improvement, but I'm proud of the project's functionality and creativity.
+I loved the process, so I independently created a curriculum around this codebase, which I designed for beginners, and taught students aged 18–20 the fundamentals of game hacking in Unity Engine games. The dynamic, automated menu system made it a great learning environment. There are many avenues for improvement, but I'm proud of its functionality and creativity.

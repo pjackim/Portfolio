@@ -189,11 +189,20 @@ const caption = item.caption;
   }
 
   /* The box has its ratio from the image's own size, not from the file that arrives (a light
-     candidate on a slow connection rounds its height differently). */
-  .figure__frame :global(img) {
+     candidate on a slow connection rounds its height differently). While the image is held (out
+     of layout until the page has loaded, src/lib/net-bootstrap.ts), an empty ::before of the
+     same box stands in for it, so the frame never changes size. */
+  .figure__frame :global(img),
+  .figure__frame::before {
     inline-size: 100%;
     block-size: auto;
     aspect-ratio: var(--image-w) / var(--image-h);
+  }
+
+  :global(html[data-net-holding] [data-net-hold])
+    .figure[data-kind='image']
+    .figure__frame:has(:global(img:not([data-net-shown])))::before {
+    content: '';
   }
 
   /* Smaller than the column, or portrait: the whole image on a plate, at most its own size,
@@ -206,7 +215,9 @@ const caption = item.caption;
   }
 
   .figure__frame[data-mode='panel'] :global(img),
-  .figure__frame[data-mode='alpha'] :global(img) {
+  .figure__frame[data-mode='alpha'] :global(img),
+  .figure__frame[data-mode='panel']::before,
+  .figure__frame[data-mode='alpha']::before {
     inline-size: min(100%, var(--image-max), min(80svh, 44rem) * var(--image-w) / var(--image-h));
     block-size: auto;
     aspect-ratio: var(--image-w) / var(--image-h);

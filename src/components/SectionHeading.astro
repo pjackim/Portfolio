@@ -125,11 +125,15 @@ const actionText = action?.text.replace(/\s*→\s*$/u, '');
     background-color: var(--line);
   }
 
+  /* The 44px hit area comes from padding cancelled by a negative margin, so the heading's own
+     line height (and everything below it) doesn't move. */
   .section-heading__action {
     display: inline-flex;
     flex: none;
     align-items: center;
     gap: 0.375em;
+    padding-block: 0.8125rem;
+    margin-block: -0.8125rem;
     font-family: var(--font-sans);
     font-size: 0.875rem;
     font-weight: 500;

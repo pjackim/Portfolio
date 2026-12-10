@@ -71,7 +71,7 @@ const { index, title, intro, class: className } = Astro.props;
   }
 
   .page-header__intro {
-    max-inline-size: 60ch;
+    max-inline-size: calc(60 * var(--ch));
     margin-block-start: 1.125rem;
     color: var(--text-muted);
     font-size: var(--step-1);

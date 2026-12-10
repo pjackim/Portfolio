@@ -48,6 +48,6 @@ media:
 legacyPaths: [html/Work/ant_game.html]
 ---
 
-A fascination with the sophistication of ants led me to make an ant game with a friend. We didn't get very far, but we learned a ton about the process because we made almost everything ourselves.
+Fascinated by how sophisticated ants are, I made an ant game with a friend. We didn't get far, but we made almost everything ourselves and learned a lot.
 
-I was in charge of making scientifically accurate models of insects. I created each model in ZBrush, textured it in Substance Painter, rigged it in Maya, and imported the model and skeleton into Unity — keeping the topology usable, baking textures, and working with procedural animation along the way.
+I made the scientifically accurate insect models: sculpted in ZBrush, textured in Substance Painter, rigged in Maya, then imported with the skeleton into Unity. Along the way I kept the topology usable, baked textures, and worked with procedural animation.

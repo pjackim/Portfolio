@@ -1,7 +1,7 @@
 ---
 # Sources: html/Work/mordhaumod.html:68-70, :77-85, :109-118, :126-135, :144-156, :163; index.html:517-519
 title: Hardpoint Game Mode
-summary: A freelance Unreal Engine 4 game mode for Mordhau, commissioned by its competitive community — a moving capture point and team scoring, open-sourced for the community.
+summary: "A freelance Unreal Engine 4 game mode commissioned by Mordhau's competitive community: a capture point that moves on a timer. Open-sourced and used in tournaments and leagues."
 tldr: "Mordhau's competitive community hired me to build a new game mode for the sword-fighting game. Teams fight to hold a capture point that keeps moving around the map, and holding it scores points. I released the code as open source, and the community used it in tournaments and leagues."
 role: Freelance developer
 year: 2021
@@ -12,8 +12,8 @@ capabilities: [engines-systems, engineering-practice]
 stack: [Unreal Engine 4, Server & client replication, Test-driven development, Iterative design]
 highlights:
   - Built a point that moves around the map on a timer; holding it earns points, and the first team to 150 wins.
-  - Implemented server and client replication in Unreal Engine 4.
-  - Developed with test-driven development and iterative design.
+  - Open-sourced on GitHub and used in the community's tournaments and leagues; content creators built maps around the mode.
+  - Implemented server and client replication in Unreal Engine 4, with test-driven development and iterative design.
   - Designed a proof-of-concept map, beyond the client's request for the mode alone.
   - Communicated with the client and weighed unfiltered community feedback — when to incorporate it and when to dismiss it.
 cover: ./cover.webp
@@ -49,7 +49,7 @@ I built the mode in Unreal Engine 4 with server and client replication, using te
 
 ### Moving point
 
-Hardpoint is a battle for positioning. A single point moves around the map on a timer; once a team occupies it, the point starts awarding points to that team's players and to the team as a whole, and the first team to 150 points wins.
+A single point moves around the map on a timer. Once a team occupies it, it awards points to that team's players and to the team as a whole. The first team to 150 points wins.
 
 </div>
 
@@ -63,4 +63,4 @@ The client asked me to make only the mode itself; the map in these images is a p
 
 ## Outcome & lessons
 
-My source code was open-sourced on GitHub and used in the community's tournaments and leagues, and content creators built various maps around the mode. The project also exposed me to unfiltered community feedback, and gave me practice deciding when to incorporate it and when to dismiss it.
+My source code was open-sourced on GitHub and used in the community's tournaments and leagues, and content creators built various maps around the mode. It also gave me practice with unfiltered community feedback: when to incorporate it and when to dismiss it.

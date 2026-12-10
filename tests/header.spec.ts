@@ -7,9 +7,9 @@
  *   item's bar fills once its section has been reached, the nearest section to the header is
  *   `.is-active`, and at the top of the page nothing is marked. Off the home page the current
  *   page's item carries `aria-current` instead, and Capabilities underlines itself on its own page.
- * - Phones (under 40rem): the segmented bar — the logo, the same four items (the active or
- *   current one grows and shows its label; sections read fill grey, only the active one is the
- *   accent) and the theme switch. Work goes to /work/; About, Experience and Contact to the home
+ * - Phones (under 40rem): the segmented bar — the logo, the same four items (every item always
+ *   shows its label; the active or current one grows; sections read fill grey, only the active
+ *   one is the accent) and the theme switch. Work goes to /work/; About, Experience and Contact to the home
  *   page's panels (Contact is a button for the sheet off the home page). Without script, About
  *   is the default on the home page. At 320px every item keeps a 24px target (WCAG 2.5.8) and
  *   the bar fits the viewport.
@@ -70,41 +70,148 @@ async function expectLogoTransparent(page: Page, where: string): Promise<void> {
   expect(drawn.y + drawn.height, where).toBeLessThanOrEqual(tile.y + tile.height + 0.5);
 }
 
-const widthsOf = (items: Locator) =>
-  items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-
-/** Every item the same width (nothing is grown), to the pixel. */
-async function expectEqualWidths(items: Locator, where: string): Promise<void> {
-  const widths = await widthsOf(items);
-  expect(widths, where).toHaveLength(4);
-  for (const width of widths) expect(Math.abs(width - widths[0]!), where).toBeLessThan(1);
+/**
+ * Every phone nav item names its destination: its label is visible, opaque, and drawn whole
+ * inside the item (not cut to an ellipsis).
+ */
+async function expectAllLabelsShown(page: Page, where: string): Promise<void> {
+  const labels = page.locator('.phone-nav__label');
+  await expect(labels).toHaveText(['About', 'Experience', 'Work', 'Contact']);
+  for (const label of await labels.all()) {
+    await expect(label, where).toBeVisible();
+    await expect(label, where).toHaveCSS('opacity', '1');
+  }
+  const cut = await labels.evaluateAll((els) =>
+    els
+      .filter((el) => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        return text.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.5;
+      })
+      .map((el) => el.textContent),
+  );
+  expect(cut, `${where}: labels cut short`).toEqual([]);
 }
 
-/** `wide` has grown (flex 3.4) past twice `narrow`'s width — once the flex change has landed. */
+/**
+ * The phone nav's labels still show whole when glyphs are laid out on whole pixels, as
+ * Chromium does on Linux at a device scale factor of 1: there it turns subpixel positioning
+ * off (ui/gfx/font_render_params_linux.cc) and Blink rounds each glyph's advance to the
+ * nearest pixel (SkScalarRoundToInt, platform/fonts/skia/skia_text_metrics.cc). macOS, Windows
+ * and 2×+ phones keep fractional advances, so without this a cut label only shows on a Linux
+ * runner. The labels are monospace (Geist Mono, every glyph one advance), so each label's
+ * advance is its text width over its glyph count less the tracking; every glyph is widened by
+ * round(advance) − advance (when positive: rounding down only narrows) through the row's
+ * letter-spacing, which Blink adds after each glyph's advance, and the bar is checked again.
+ * At 11px (6.6px advances) that is 0.4px a glyph, about 10px across the four labels.
+ */
+async function expectLabelsFitWholePixels(page: Page, where: string): Promise<void> {
+  const rows = page.locator('.phone-nav__row');
+  const tracking = (els: Element[]) =>
+    els.map(
+      (el) =>
+        parseFloat(getComputedStyle(el.querySelector('.phone-nav__label')!).letterSpacing) || 0,
+    );
+  const fractional = await rows.evaluateAll(tracking);
+  const { advances, widened } = await rows.evaluateAll((els) => {
+    const advances: number[] = [];
+    const widened: number[] = [];
+    for (const row of els as HTMLElement[]) {
+      const label = row.querySelector('.phone-nav__label')!;
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const spacing = parseFloat(getComputedStyle(label).letterSpacing) || 0;
+      const advance = text.getBoundingClientRect().width / label.textContent!.length - spacing;
+      advances.push(advance);
+      widened.push(spacing + Math.max(0, Math.round(advance) - advance));
+      row.style.letterSpacing = `${widened.at(-1)}px`;
+    }
+    return { advances, widened };
+  });
+  // One advance for all four labels, or the per-label average above isn't every glyph's.
+  for (const advance of advances) {
+    expect(advance, `${where}: monospace`).toBeCloseTo(advances[0]!, 2);
+  }
+  // Reduced motion still runs a 0.01ms transition: wait until the widening is laid out.
+  const laidOut = async (want: number[]) =>
+    expect
+      .poll(
+        async () =>
+          (await rows.evaluateAll(tracking)).every((got, i) => Math.abs(got - want[i]!) < 0.01),
+        { message: where },
+      )
+      .toBe(true);
+  await laidOut(widened);
+  await expectAllLabelsShown(page, `${where}, whole-pixel advances`);
+  for (const item of await page.locator('.phone-nav__item').all()) {
+    const column = await box(item);
+    const row = await box(item.locator('.phone-nav__row'));
+    expect(row.x + row.width, `${where}, whole-pixel advances`).toBeLessThanOrEqual(
+      column.x + column.width + 0.5,
+    );
+  }
+  await rows.evaluateAll((els) => {
+    for (const row of els as HTMLElement[]) row.style.removeProperty('letter-spacing');
+  });
+  await laidOut(fractional);
+}
+
+/** `wide` has grown: it holds more spare width beyond its own content than `narrow`. */
 async function expectGrown(wide: Locator, narrow: Locator, where: string): Promise<void> {
   await expect
-    .poll(async () => (await box(wide)).width / (await box(narrow)).width, { message: where })
-    .toBeGreaterThan(2);
+    .poll(
+      async () => {
+        const [a, b] = await Promise.all(
+          [wide, narrow].map((item) =>
+            item.evaluate((el) => {
+              const content = document.createRange();
+              content.selectNodeContents(el.querySelector('.phone-nav__row')!);
+              return el.getBoundingClientRect().width - content.getBoundingClientRect().width;
+            }),
+          ),
+        );
+        return a! - b!;
+      },
+      { message: where },
+    )
+    .toBeGreaterThan(4);
 }
 
 /**
  * The parts, left to right on the header's one row: none overlapping the next, all inside the
  * bar and the viewport — and the page not scrolling sideways. (The header's own box may report
  * a few px of overflow from the theme switch's invisible 44px hit area; that isn't layout.)
+ * Read once the web fonts are in, and all from one layout: a `boundingBox()` per part forces a
+ * layout per part, so a page still changing (a font swap, a resize the browser hasn't finished)
+ * would compare one part's edge from before the change with the next part's from after it.
  */
 async function expectOneRow(page: Page, selectors: readonly string[]): Promise<void> {
-  const header = await box(page.locator('.site-header'));
-  const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const { header, parts, viewport, fits } = await page.evaluate((sels) => {
+    const rect = (el: Element) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return {
+      header: rect(document.querySelector('.site-header')!),
+      parts: sels.map((sel) => rect(document.querySelector(sel)!)),
+      viewport: document.documentElement.clientWidth,
+      fits: document.documentElement.scrollWidth <= innerWidth,
+    };
+  }, selectors);
   let right = -Infinity;
-  for (const selector of selectors) {
-    const part = await box(page.locator(selector));
+  selectors.forEach((selector, i) => {
+    const part = parts[i]!;
+    expect(part.width, selector).toBeGreaterThan(0);
     expect(part.y, selector).toBeGreaterThanOrEqual(header.y);
     expect(part.y + part.height, selector).toBeLessThanOrEqual(header.y + header.height + 0.5);
     expect(part.x, selector).toBeGreaterThanOrEqual(Math.max(0, right - 0.5));
     right = part.x + part.width;
     expect(right, selector).toBeLessThanOrEqual(viewport + 0.5);
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+  expect(fits).toBe(true);
 }
 
 const WIDE_PARTS = [
@@ -198,12 +305,17 @@ test.describe('header from 40rem', () => {
   });
 
   test('header layout: one row at 640px and 1024px, with no overflow', async ({ page }) => {
-    await gotoRel(page, '');
+    // Each width is loaded at that size rather than resized into: straight after
+    // setViewportSize, Chromium and WebKit lay the page out at the new width with `vw` (the
+    // container's `--gutter`) still resolved against the old one, and correct it at a later
+    // rendering update, so a row read then is neither width's real layout.
     // Tablets: the nav and the theme switch beside the wordmark; Capabilities and Résumé wait.
     await page.setViewportSize({ width: 640, height: 800 });
+    await gotoRel(page, '');
     await expectOneRow(page, ['.brand', '.site-nav', '.site-header__end [data-theme-toggle]']);
     // The full row, at the width it first fits.
     await page.setViewportSize({ width: 1024, height: 800 });
+    await gotoRel(page, '');
     await expectOneRow(page, WIDE_PARTS);
   });
 
@@ -324,13 +436,10 @@ test.describe('phone header', () => {
     ]);
 
     // At the top, once the scroll-spy has run (it drops About's no-script default): nothing
-    // active, four equal items, no label showing.
+    // active, and every item still names its destination.
     await expect(page.locator('.phone-nav [data-default-active]')).toHaveCount(0);
     await expect(page.locator('.phone-nav .is-active, .phone-nav [aria-current]')).toHaveCount(0);
-    await expectEqualWidths(items, 'home, top');
-    for (const id of IDS) {
-      await expect(phoneItem(page, id).locator('.phone-nav__label')).toHaveCSS('opacity', '0');
-    }
+    await expectAllLabelsShown(page, 'home, top');
   });
 
   test('phone nav: the section being read grows, shows its label and colours in; earlier ones fill grey', async ({
@@ -351,8 +460,7 @@ test.describe('phone header', () => {
     await expect(experience).toHaveClass(/\bis-active\b/);
     await expect(page.locator('.phone-nav .is-active')).toHaveCount(1);
     await expectGrown(experience, about, 'Experience active');
-    await expect(experience.locator('.phone-nav__label')).toHaveCSS('opacity', '1');
-    await expect(about.locator('.phone-nav__label')).toHaveCSS('opacity', '0');
+    await expectAllLabelsShown(page, 'Experience active');
     await expect(experience).toHaveCSS('color', text);
     await expect(experience.locator('.phone-nav__idx')).toHaveCSS('color', accent);
     await expect(about).toHaveCSS('color', muted);
@@ -394,14 +502,15 @@ test.describe('phone header', () => {
     await gotoRel(page, 'work/credential-correlation/');
     await expect(phoneItem(page, 'work')).toHaveAttribute('aria-current', 'true');
 
-    // A page outside the four sections marks nothing: four equal, idle items.
+    // A page outside the four sections marks nothing, and still shows every label at 375px.
+    await page.setViewportSize({ width: 375, height: 812 });
     await gotoRel(page, 'capabilities/');
     await expect(
       page.locator(
         '.phone-nav .is-active, .phone-nav [aria-current], .phone-nav [data-default-active]',
       ),
     ).toHaveCount(0);
-    await expectEqualWidths(page.locator('.phone-nav__item'), 'capabilities');
+    await expectAllLabelsShown(page, 'capabilities');
   });
 });
 
@@ -416,11 +525,7 @@ test.describe('phone header without scripting', () => {
     await expect(page.locator('.phone-nav [data-default-active]')).toHaveCount(1);
     await expect(about).toHaveAttribute('data-default-active', '');
     await expectGrown(about, phoneItem(page, 'experience'), 'About, no script');
-    await expect(about.locator('.phone-nav__label')).toHaveCSS('opacity', '1');
-    await expect(phoneItem(page, 'experience').locator('.phone-nav__label')).toHaveCSS(
-      'opacity',
-      '0',
-    );
+    await expectAllLabelsShown(page, 'About, no script');
     await expect(about).toHaveCSS('color', await tokenColor(page, '--text'));
     await expect(about.locator('.phone-nav__idx')).toHaveCSS(
       'color',
@@ -437,7 +542,7 @@ test.describe('phone header without scripting', () => {
     await expect(
       page.locator('.phone-nav [data-default-active], .phone-nav [aria-current]'),
     ).toHaveCount(0);
-    await expectEqualWidths(page.locator('.phone-nav__item'), 'capabilities, no script');
+    await expectAllLabelsShown(page, 'capabilities, no script');
   });
 });
 
@@ -447,7 +552,7 @@ test.describe('phone header at 320px', () => {
   test('phone header at 320px: every nav item at least 24px wide, and the bar fits the viewport', async ({
     page,
   }) => {
-    for (const route of ['', 'work/']) {
+    for (const route of ['', 'work/', 'capabilities/']) {
       const where = route || 'home';
       await gotoRel(page, route);
       const toggle = page.locator('.phone-theme [data-theme-toggle]');
@@ -473,12 +578,39 @@ test.describe('phone header at 320px', () => {
         await page.locator('.site-header').evaluate((el) => el.scrollWidth <= el.clientWidth),
         where,
       ).toBe(true);
-      // Each label is cut inside its own item (an ellipsis), never spilling into the next.
+      // Every label shows whole, active or idle, and stays inside its own item.
+      await expectAllLabelsShown(page, where);
       for (const item of await page.locator('.phone-nav__item').all()) {
         const column = await box(item);
         const row = await box(item.locator('.phone-nav__row'));
         expect(row.x + row.width, where).toBeLessThanOrEqual(column.x + column.width + 0.5);
       }
+    }
+  });
+});
+
+test.describe('phone header under whole-pixel glyph advances', () => {
+  test('phone nav: every label shows whole at 320px and 360px with glyphs on whole pixels, idle, active or current', async ({
+    page,
+  }) => {
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 640 });
+      await gotoRel(page, '');
+      await expect(page.locator('.phone-nav .is-active, .phone-nav [aria-current]')).toHaveCount(0);
+      await expectLabelsFitWholePixels(page, `${width}px, home, idle`);
+      for (const id of IDS) {
+        await page
+          .locator(`#${id}-m`)
+          .evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+        await expect(phoneItem(page, id)).toHaveClass(/\bis-active\b/);
+        await expect(phoneItem(page, id)).toHaveCSS('flex-grow', '3.4');
+        await expectLabelsFitWholePixels(page, `${width}px, home, ${id} active`);
+      }
+      await gotoRel(page, 'work/');
+      await expect(phoneItem(page, 'work')).toHaveCSS('flex-grow', '3.4');
+      await expectLabelsFitWholePixels(page, `${width}px, work, current`);
+      await gotoRel(page, 'capabilities/');
+      await expectLabelsFitWholePixels(page, `${width}px, capabilities, idle`);
     }
   });
 });

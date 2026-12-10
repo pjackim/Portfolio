@@ -11,7 +11,6 @@ order: 7
 capabilities: [offensive-security]
 stack: [C++, CLI, Testing, GitHub]
 highlights:
-  - Command-line arguments choose the target — clipboard text, a single file, or an entire volume — encrypted with the provided password.
   - Wrote the file reading and recursive directory traversal that let it encrypt whole directory trees.
   - Worked with foreign code as part of the cipher implementation.
   - Wrote tests, and used GitHub along the way.
@@ -29,10 +28,8 @@ media:
 legacyPaths: [html/Work/aes.html]
 ---
 
-Designing user interfaces first piqued my interest in programming, and by 15 I was writing software of my own. This program is one of my first substantial independent projects.
+Designing interfaces got me into programming. By 15 I was writing my own software, and this was one of my first substantial independent projects.
 
 ## What I built
 
-The program uses AES-256 as a recursive directory encryptor: its arguments let users encrypt clipboard text, single files, or entire volumes with the password they provide.
-
-Building it meant learning to read files, recurse through directories and work with foreign code, writing tests, and using GitHub.
+It is a recursive AES-256 directory encryptor. Arguments let users encrypt clipboard text, single files, or entire volumes with a password.

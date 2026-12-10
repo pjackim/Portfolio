@@ -87,7 +87,15 @@
 
   /* 1c. Layout */
   --container: 72rem;
-  --measure: 66ch;
+  /* Text measures count in --ch, never the `ch` unit. `ch` is the "0" of the first font that is
+     available, and until Geist arrives (font-display: swap) that is the metric-matched Arial
+     fallback, whose "0" is 0.58em to Geist's 0.663em: a measure in `ch` starts 12% narrower,
+     wraps extra lines, then reflows when Geist swaps in and moves everything below it (a page
+     opened at a #fragment lands, then jumps). --ch is Geist's own "0" (663/1000 em at weight
+     400, 0.01em more per 100 of weight), the same in either face. Mono `ch` is safe as it is:
+     Geist Mono and its fallback are both 0.6em. */
+  --ch: 0.663em;
+  --measure: calc(66 * var(--ch));
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
   --header-h: 3.5rem;
 

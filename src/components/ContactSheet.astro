@@ -58,6 +58,7 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         <span data-copy-label>copy</span>
         <span class="visually-hidden">email address</span>
       </button>
+      <span class="visually-hidden" role="status" data-copy-status></span>
     </li>
     <li class="sheet__row">
       <a class="sheet__link" href={site.github}>
@@ -78,7 +79,7 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         <span class="sheet__kind mono-label">Résumé</span>
         <span class="sheet__value">PDF</span>
       </a>
-      <Arrow dir="down" class="sheet__icon" />
+      <Arrow dir="up-right" class="sheet__icon" />
     </li>
   </ul>
   <a class="sheet__cta" href={`mailto:${site.email}`}>
@@ -113,14 +114,20 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         if (event.target === sheet) sheet.close();
       });
     }
+    // The label shows the result; the status region beside the button announces it (WCAG 4.1.3)
+    // and empties again with the label, which isn't read out.
     const copy = sheet.querySelector<HTMLButtonElement>('[data-copy]');
     const label = copy?.querySelector('[data-copy-label]');
+    const status = sheet.querySelector('[data-copy-status]');
     copy?.addEventListener('click', () => {
       navigator.clipboard?.writeText(copy.dataset.copy ?? '').then(
         () => {
-          if (!label) return;
-          label.textContent = 'copied';
-          setTimeout(() => (label.textContent = 'copy'), 2000);
+          if (label) label.textContent = 'copied';
+          if (status) status.textContent = 'Email address copied';
+          setTimeout(() => {
+            if (label) label.textContent = 'copy';
+            if (status) status.textContent = '';
+          }, 2000);
         },
         () => {},
       );
@@ -294,6 +301,46 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
     .sheet__cta:hover {
       background-color: var(--accent-hover);
       color: var(--on-accent);
+    }
+  }
+
+  /* Press feedback, mirrored by hover where there's a mouse: colour only. A row's wash is its
+     own box (the link's stretched target), the copy button takes a tone step, the close
+     button's cross goes to the accent. */
+  .sheet__row,
+  .sheet__close,
+  .sheet__copy,
+  .sheet__cta {
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+
+  .sheet__row:has(.sheet__link:active),
+  .sheet__copy:active {
+    background-color: var(--surface-2);
+  }
+
+  .sheet__close:active {
+    color: var(--accent);
+  }
+
+  .sheet__cta:active {
+    background-color: var(--accent-hover);
+  }
+
+  @media (hover: hover) {
+    .sheet__row:has(.sheet__link:hover),
+    .sheet__copy:hover {
+      background-color: var(--surface-2);
+    }
+
+    .sheet__link:hover {
+      color: var(--text);
+    }
+
+    .sheet__close:hover {
+      color: var(--accent);
     }
   }
 

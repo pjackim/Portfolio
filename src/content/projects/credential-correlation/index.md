@@ -37,7 +37,7 @@ media:
   - kind: image
     src: ./gui-visualizer.webp
     alt: The tkinter visualizer comparing Green86Boot! and Boot19Green86!, colored arrows marking each shared pattern, number and character.
-    caption: Correlation matters — the visualizer shows exactly what a password gives away about its username.
+    caption: The visualizer shows exactly what a password gives away about its username.
     wide: true
   - kind: youtube
     id: 'klYKJ2U_WKk'
@@ -47,7 +47,7 @@ legacyPaths: [html/Work/credential_correlation.html]
 
 ## Problem
 
-People often judge an account's security by checking how strong its password is, and a simple "password checker" search is the first trap for inexperienced users. I tested a password that simply repeated its username: one online checker rated it "Strong", and another estimated it would take a computer about 53 million years to crack. Tools like these grade the password in isolation, so they tell users that credentials like these are secure.
+People often judge an account's security by its password strength, and a simple "password checker" search is the first trap for inexperienced users. I tested a password that simply repeated its username: one checker rated it "Strong", another estimated about 53 million years to crack. These tools grade the password in isolation, so they call such credentials secure.
 
 ## Approach
 

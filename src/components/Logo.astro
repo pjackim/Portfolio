@@ -6,8 +6,10 @@
  *
  * The image is `logo-mark.webp`, the master (`logo.png`) cropped to its shape; `npm run og`
  * rebuilds it, and astro:assets serves it at the sizes below. The box's side is `--logo-size`
- * (set by the caller's stylesheet, default 2rem); the mark fills its height. `eager` for the
- * header's, which is on screen at first paint; the footer's loads lazily.
+ * (set by the caller's stylesheet, default 2rem); the mark fills its height, so it is drawn
+ * 28px wide in the header's 2.25rem box (25px in the footer's 2rem): `sizes` names that width,
+ * with candidates for 1–3×. `eager` for the header's, which is on screen at first paint; the
+ * footer's loads lazily.
  */
 import { Image } from 'astro:assets';
 import mark from '../assets/brand/logo-mark.webp';
@@ -24,8 +26,8 @@ const { class: className, eager = false } = Astro.props;
   <Image
     src={mark}
     format="webp"
-    widths={[20, 40, 60]}
-    sizes="20px"
+    widths={[28, 56, 84]}
+    sizes="28px"
     alt=""
     class="logo__mark"
     loading={eager ? 'eager' : 'lazy'}

@@ -19,4 +19,4 @@ media:
 legacyPaths: [html/Work/lost_city.html]
 ---
 
-The assignment was to illustrate transcendentalism, and I chose to bring a Ralph Waldo Emerson quote to life in Photoshop. One version keeps the figure in untouched forest; in the other, a road and a utility pole creep in. That version opens the door to the viewer's imagination: is the character running away from modernization, or is modernization chasing nature? We may never know.
+The assignment was to illustrate transcendentalism, and I chose to bring a Ralph Waldo Emerson quote to life in Photoshop. One version keeps the figure in untouched forest; in the other, a road and a utility pole creep in. That version invites the viewer to wonder: is the character running away from modernization, or is modernization chasing nature?

@@ -56,15 +56,20 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         ))}
       </ul>
       <p class="m-strip__hint mono-label" aria-hidden="true">
-        Swipe <span class="m-strip__hint-rule"></span> Age 10 → now
+        Swipe <span class="m-strip__hint-rule"></span> Age 10 <Arrow /> now
       </p>
       <div class="m-rows">
         <a class="m-row" href={withBase('about/')}>
-          Full story <span class="m-row__meta mono-label">~/about ›</span>
+          Full story{' '}
+          <span class="m-row__meta mono-label">
+            ~/about <span aria-hidden="true">›</span>
+          </span>
         </a>
         <a class="m-row" href={withBase('capabilities/')}>
           Capabilities{' '}
-          <span class="m-row__meta mono-label">{CAPABILITY_GROUPS.length} groups ›</span>
+          <span class="m-row__meta mono-label">
+            {CAPABILITY_GROUPS.length} groups <span aria-hidden="true">›</span>
+          </span>
         </a>
       </div>
     </div>
@@ -80,7 +85,10 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         </h2>
         <span class="m-panel__rule" aria-hidden="true"></span>
         <a class="m-panel__action" href={withBase('experience/')}>
-          log ›
+          <span class="visually-hidden">Experience</span>
+          <span>
+            log <span aria-hidden="true">›</span>
+          </span>
         </a>
       </div>
       <GitLog class="m-panel__log" idPrefix="gl-m" />
@@ -97,7 +105,10 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         </h2>
         <span class="m-panel__rule" aria-hidden="true"></span>
         <a class="m-panel__action" href={withBase('work/')}>
-          all ›
+          <span>
+            all <span aria-hidden="true">›</span>
+          </span>
+          <span class="visually-hidden">work</span>
         </a>
       </div>
       <ul class="m-reel" role="list">
@@ -178,7 +189,7 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         <a class="m-row m-row--tall m-row--last" href={withBase(site.resume)}>
           <span class="m-row__kind mono-label">Résumé</span>
           <span class="m-row__value">
-            PDF <Arrow dir="down" class="m-row__icon" />
+            PDF <Arrow dir="up-right" class="m-row__icon" />
           </span>
         </a>
       </div>
@@ -467,13 +478,9 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
   }
 
   .m-reel__summary {
-    display: -webkit-box;
-    overflow: hidden;
     color: var(--text-muted);
     font-size: 0.90625rem;
     line-height: 1.5;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
   }
 
   /* ── Contact ── */
@@ -592,5 +599,63 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
 
   .m-cta__meta {
     color: var(--text-subtle);
+  }
+
+  /* ── Press feedback, mirrored by hover where there's a mouse: colour only, no movement (a
+     tone step for rows and the secondary button, the accent frame for a reel card, as the
+     desktop cards). Explicit colours, so the global link hover doesn't tint whole rows. ── */
+  .m-row,
+  .m-reel__card,
+  .m-reel__title,
+  .m-panel__action,
+  .m-cta__primary,
+  .m-cta__secondary {
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+
+  .m-row:active,
+  .m-cta__secondary:active {
+    background-color: var(--surface-2);
+    color: var(--text);
+  }
+
+  .m-reel__card:active {
+    border-color: var(--accent);
+  }
+
+  .m-panel__action:active {
+    color: var(--accent-hover);
+  }
+
+  .m-cta__primary:active {
+    background-color: var(--accent-hover);
+  }
+
+  @media (hover: hover) {
+    .m-row:hover,
+    .m-cta__secondary:hover {
+      background-color: var(--surface-2);
+      color: var(--text);
+    }
+
+    .m-reel__card:hover {
+      border-color: var(--line-ui);
+      color: inherit;
+    }
+
+    .m-reel__card:hover .m-reel__title {
+      color: var(--accent);
+    }
+
+    .m-panel__action:hover {
+      color: var(--accent-hover);
+    }
+
+    .m-cta__primary:hover {
+      background-color: var(--accent-hover);
+    }
   }
 </style>

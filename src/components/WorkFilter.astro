@@ -198,6 +198,13 @@ const chips = [
     text-transform: uppercase;
   }
 
+  /* Phones: 44px touch targets, as the Experience log's chips. */
+  @media (width < 40rem) {
+    .work-filter__chip {
+      min-block-size: 2.75rem;
+    }
+  }
+
   /* Selector LED: a hollow square, filled with the accent when this chip is the filter. */
   .work-filter__led {
     flex: none;
