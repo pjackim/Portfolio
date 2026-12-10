@@ -231,6 +231,35 @@ test.describe('card reticle, reduced motion', () => {
   });
 });
 
+/* Audit 2026-12-09 F13: every bento card says what the project is without a click. */
+test.describe('card summaries', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const width of [768, 1280]) {
+    test(`every card shows its whole summary at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await gotoRel(page, '');
+      const cards = page.locator(CARD);
+      expect(await cards.count()).toBeGreaterThanOrEqual(3);
+      for (const card of await cards.all()) {
+        const summary = card.locator('.card__summary');
+        await expect(summary).toBeVisible();
+        await expect(summary).not.toBeEmpty();
+        const fit = await summary.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const frame = el.closest('.card')!.getBoundingClientRect();
+          return {
+            whole: el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1,
+            inside: box.bottom <= frame.bottom && box.right <= frame.right,
+            clamp: getComputedStyle(el).webkitLineClamp,
+          };
+        });
+        expect(fit).toEqual({ whole: true, inside: true, clamp: 'none' });
+      }
+    });
+  }
+});
+
 test.describe('section headings, motion on', () => {
   test.use({ reducedMotion: 'no-preference' });
 
@@ -491,41 +520,45 @@ test.describe('entrance reveals, motion on', () => {
 
   // Home landed on at a fragment, where the experience log and the later cards are on screen
   // at load. (Home's own first screen holds no reveal items: the hero and the first card row
-  // never reveal — checked below.)
-  for (const height of [900, 1200]) {
-    for (const path of ['#experience', '#work']) {
-      test(`everything on screen at load is shown, unanimated (${path}, 1440×${height})`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width: 1440, height });
-        await page.addInitScript(() => {
-          window.__revealed = [];
-          document.addEventListener('animationstart', (event) => {
-            if (event.animationName === 'reveal') window.__revealed!.push('played');
-          });
+  // never reveal — checked below.) The bento's first row is about 870px tall at 1440px, so the
+  // later cards reach the first screen at #work only on a tall viewport.
+  const LANDINGS = [
+    ['#experience', 900],
+    ['#experience', 1200],
+    ['#work', 1200],
+  ] as const;
+  for (const [path, height] of LANDINGS) {
+    test(`everything on screen at load is shown, unanimated (${path}, 1440×${height})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height });
+      await page.addInitScript(() => {
+        window.__revealed = [];
+        document.addEventListener('animationstart', (event) => {
+          if (event.animationName === 'reveal') window.__revealed!.push('played');
         });
-        await gotoRel(page, path);
-        await page.waitForLoadState('load');
-        // Classified: whatever is below the fold now waits.
-        await expect(page.locator('[data-reveal-state="pending"]').first()).toBeAttached();
-        const onScreen = await page.locator('[data-reveal]').evaluateAll((els) =>
-          els
-            .filter((el) => {
-              const box = el.getBoundingClientRect();
-              return box.bottom > 0 && box.top < innerHeight;
-            })
-            .map((el) => ({
-              state: el.getAttribute('data-reveal-state'),
-              opacity: getComputedStyle(el).opacity,
-              animations: el.getAnimations().length,
-            })),
-        );
-        expect(onScreen.length, 'reveal items on screen at load').toBeGreaterThan(0);
-        for (const item of onScreen)
-          expect(item).toEqual({ state: null, opacity: '1', animations: 0 });
-        expect(await page.evaluate(() => window.__revealed)).toEqual([]);
       });
-    }
+      await gotoRel(page, path);
+      await page.waitForLoadState('load');
+      // Classified: whatever is below the fold now waits.
+      await expect(page.locator('[data-reveal-state="pending"]').first()).toBeAttached();
+      const onScreen = await page.locator('[data-reveal]').evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.bottom > 0 && box.top < innerHeight;
+          })
+          .map((el) => ({
+            state: el.getAttribute('data-reveal-state'),
+            opacity: getComputedStyle(el).opacity,
+            animations: el.getAnimations().length,
+          })),
+      );
+      expect(onScreen.length, 'reveal items on screen at load').toBeGreaterThan(0);
+      for (const item of onScreen)
+        expect(item).toEqual({ state: null, opacity: '1', animations: 0 });
+      expect(await page.evaluate(() => window.__revealed)).toEqual([]);
+    });
   }
 
   // A fragment the page is already at when it loads — `#main`, at the top, is never scrolled

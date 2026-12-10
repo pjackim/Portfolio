@@ -39,10 +39,12 @@ ceiling and on equal sizes being the main mistake), with the cell-count rule fro
 - **Where:** only the featured showcase (`src/components/ProjectGrid.astro`). Per NN/g
   ([cards.md](./cards.md)), varied layouts are worse for comparison, so `/work/` and the
   archive stay lists.
-- **Today:** `ProjectGrid` is one column, then two equal columns from `(width >= 50rem)`
-  (cards subgrid their rows, the odd last card goes horizontal, and entrances slide in from
-  each column's side). Moving it to a varied-size layout is the natural next step toward
-  "strongest work first and biggest".
+- **Today:** from 60rem `ProjectGrid` is a 12-column bento (the lead 7 columns by 2 rows,
+  cards 2–3 five columns beside it, the rest in rows of three or halves); 40–60rem the cards
+  pair up under a full-width lead; phones get the reel instead. Every cell shows the cover, the
+  title and the whole summary, so rows take their height from the cards: covers keep a fixed
+  ratio and only the lead's cover fills its cell. Never clamp a summary to fit a cell; change
+  the spans or the cover ratio instead.
 - **Priority source:** derive cell size from the existing `order` field (lowest `order` =
   largest cell) rather than adding a layout field. Featured count is 3–8
   (`src/lib/projects.ts`), so design the layout for every count from 3 to 8 with no filler

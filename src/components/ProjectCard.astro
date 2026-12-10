@@ -10,10 +10,10 @@
  * - "alpha": covers with transparency sit on a fixed light panel in both schemes, so dark
  *   artwork on a transparent background stays visible in dark mode.
  *
- * Bento card (Portfolio.dc.html, Claude Design, Sept 2026 — "size by importance"): the cover fills
- * whatever its grid cell leaves above a one-line head (title, then the index and year). Only
- * the lead card, the biggest cell, carries the summary and stack; the others are picture and
- * title, one click from the project. ProjectGrid sizes the cells.
+ * Bento card (Portfolio.dc.html, Claude Design, Sept 2026 — "size by importance"; audit
+ * 2026-12-09 F13): picture first, then the title (with the index and year) and the whole
+ * summary, so every card says what the project is without a click. The lead, the biggest cell,
+ * also carries the stack. ProjectGrid sizes the cells and the covers' ratios.
  *
  * Targeting reticle (interactions spec §3), the successor to the 2021 hover-reveal: on hover
  * (fine pointers) or keyboard focus, accent corner brackets snap onto the cover, a scanline
@@ -35,7 +35,7 @@ interface Props {
   project: CollectionEntry<'projects'>;
   /** Position in the rendered list, 0-based (shown as 01, 02 …). */
   index: number;
-  /** The lead cell: biggest cover, plus the summary and stack. */
+  /** The lead cell: biggest cover, plus the stack. */
   lead?: boolean;
   /** A last bento cell widened to half a row (ProjectGrid). */
   span?: 'half' | undefined;
@@ -46,25 +46,37 @@ interface Props {
 const { project, index, lead = false, span, reveal = false } = Astro.props;
 const { id, data } = project;
 
+const facts = await imageFacts(data.cover);
+const mode = frameMode(facts, 800);
+
+/** How much wider than its frame a cover is drawn when `object-fit: cover` fills a frame
+    narrower than the image by its height. Frames per ProjectGrid: the tablet pairs are 4:3, and
+    the bento lead fills two rows beside cards 2–3, about as tall as it is wide (0.83:1 at its
+    narrowest, at 960px). */
+const overdraw = (frame: number) =>
+  mode === 'cover' ? Math.max(1, facts.width / facts.height / frame) : 1;
+const leadK = overdraw(0.83);
+const pairK = overdraw(4 / 3);
+const px = (n: number) => `${Math.ceil(n * leadK)}px`;
+const pairVw = `${Math.ceil(50 * pairK)}vw`;
+
 /** `sizes` from the rendered cover width (ProjectGrid): from 960px the lead is 7 of 12 columns
     and the rest 5 or 4; 640–959px the lead is full width and the rest half; below, full width.
     Container widths per tokens.css (1152px, 1280px from 1760px, 1584px from 2400px). */
 const SIZES = {
-  lead: '(min-width: 2400px) 910px, (min-width: 1760px) 745px, (min-width: 1216px) 40rem, (min-width: 960px) 56vw, 100vw',
-  normal:
-    '(min-width: 2400px) 650px, (min-width: 1760px) 530px, (min-width: 1216px) 30rem, (min-width: 960px) 40vw, (min-width: 640px) 50vw, 100vw',
+  lead: `(min-width: 2400px) ${px(910)}, (min-width: 1760px) ${px(745)}, (min-width: 1216px) ${px(640)}, (min-width: 960px) ${Math.ceil(56 * leadK)}vw, 100vw`,
+  normal: `(min-width: 2400px) 650px, (min-width: 1760px) 530px, (min-width: 1216px) 30rem, (min-width: 960px) 40vw, (min-width: 640px) ${pairVw}, 100vw`,
   // Last cards widened to fill their row: half a container.
-  half: '(min-width: 2400px) 781px, (min-width: 1760px) 629px, (min-width: 1216px) 565px, (min-width: 960px) 50vw, (min-width: 640px) 50vw, 100vw',
+  half: `(min-width: 2400px) 781px, (min-width: 1760px) 629px, (min-width: 1216px) 565px, (min-width: 960px) 50vw, (min-width: 640px) ${pairVw}, 100vw`,
 };
 
 /** The widest srcset candidate of each cell: its widest rendered width at 2×, rounded to a
-    shared step (src/lib/images.ts), so covers reuse each other's files. */
-const MAX_WIDTH = { lead: 2000, normal: 1600, half: 1600 };
+    shared step (src/lib/images.ts), so covers reuse each other's files. The lead's is the top
+    step: drawn by its height, a landscape lead is wider than its cell. */
+const MAX_WIDTH = { lead: 3200, normal: 1600, half: 1600 };
 
 const size = lead ? 'lead' : (span ?? 'normal');
-const facts = await imageFacts(data.cover);
 const widths = candidateWidths(facts.width, MAX_WIDTH[size]);
-const mode = frameMode(facts, 800);
 const style = pageStyle(Astro.locals, {
   'view-transition-name': `cover-${id}`,
   '--cover-position': data.coverPosition ?? 'center',
@@ -76,7 +88,11 @@ const style = pageStyle(Astro.locals, {
 const href = withBase(`work/${id}/`);
 ---
 
-<li class:list={['card', { 'card--lead': lead }]} data-reveal={reveal || undefined}>
+<li
+  class:list={['card', { 'card--lead': lead }]}
+  data-span={span}
+  data-reveal={reveal || undefined}
+>
   <div class="card__media" data-mode={mode} data-style={style}>
     <Picture
       src={data.cover}
@@ -110,12 +126,8 @@ const href = withBase(`work/${id}/`);
         <span>{data.year}</span>
       </p>
     </div>
-    {lead && (
-      <>
-        <p class="card__summary">{data.summary}</p>
-        <TagList class="card__tags" tags={data.stack} max={4} label="Stack" />
-      </>
-    )}
+    <p class="card__summary">{data.summary}</p>
+    {lead && <TagList class="card__tags" tags={data.stack} max={4} label="Stack" />}
   </div>
 </li>
 
@@ -134,8 +146,9 @@ const href = withBase(`work/${id}/`);
 
   /* ── Cover ── */
 
-  /* Explicit stretch: an aspect-ratio box would otherwise size to its content ("start").
-     In the horizontal layout this also lets the cover grow when the text is taller. */
+  /* Explicit stretch: an aspect-ratio box would otherwise size to its content ("start"). The
+     lead's cover grows to fill its cell; the other covers keep their ratio, so covers and titles
+     line up across a row and the body takes up any slack below the summary. */
   .card__media {
     position: relative;
     display: grid;
@@ -149,6 +162,10 @@ const href = withBase(`work/${id}/`);
     border-start-start-radius: calc(var(--radius-s) - 1px);
     border-start-end-radius: calc(var(--radius-s) - 1px);
     background-color: var(--surface-2);
+  }
+
+  .card:not(.card--lead) .card__media {
+    flex: none;
   }
 
   /* <picture> steps aside so the <img> is the grid item. */
@@ -195,6 +212,10 @@ const href = withBase(`work/${id}/`);
     padding: 1rem 1.125rem 1.125rem;
   }
 
+  .card:not(.card--lead) .card__body {
+    flex-grow: 1;
+  }
+
   .card--lead .card__body {
     padding: 1.375rem 1.625rem 1.5rem;
   }
@@ -207,8 +228,7 @@ const href = withBase(`work/${id}/`);
     min-inline-size: 0;
   }
 
-  /* Titles wrap (balanced) rather than ellipsize: on cards 2 onwards the title is the only text,
-     so a cut would remove what the project is. In the fixed bento rows the cover gives up a line. */
+  /* Titles wrap (balanced) rather than ellipsize: a cut would remove what the project is. */
   .card__title {
     min-inline-size: 0;
     font-size: var(--step-1);
