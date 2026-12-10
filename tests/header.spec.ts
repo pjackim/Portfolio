@@ -118,20 +118,37 @@ async function expectGrown(wide: Locator, narrow: Locator, where: string): Promi
  * The parts, left to right on the header's one row: none overlapping the next, all inside the
  * bar and the viewport — and the page not scrolling sideways. (The header's own box may report
  * a few px of overflow from the theme switch's invisible 44px hit area; that isn't layout.)
+ * Read once the web fonts are in, and all from one layout: a `boundingBox()` per part forces a
+ * layout per part, so a page still changing (a font swap, a resize the browser hasn't finished)
+ * would compare one part's edge from before the change with the next part's from after it.
  */
 async function expectOneRow(page: Page, selectors: readonly string[]): Promise<void> {
-  const header = await box(page.locator('.site-header'));
-  const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const { header, parts, viewport, fits } = await page.evaluate((sels) => {
+    const rect = (el: Element) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return {
+      header: rect(document.querySelector('.site-header')!),
+      parts: sels.map((sel) => rect(document.querySelector(sel)!)),
+      viewport: document.documentElement.clientWidth,
+      fits: document.documentElement.scrollWidth <= innerWidth,
+    };
+  }, selectors);
   let right = -Infinity;
-  for (const selector of selectors) {
-    const part = await box(page.locator(selector));
+  selectors.forEach((selector, i) => {
+    const part = parts[i]!;
+    expect(part.width, selector).toBeGreaterThan(0);
     expect(part.y, selector).toBeGreaterThanOrEqual(header.y);
     expect(part.y + part.height, selector).toBeLessThanOrEqual(header.y + header.height + 0.5);
     expect(part.x, selector).toBeGreaterThanOrEqual(Math.max(0, right - 0.5));
     right = part.x + part.width;
     expect(right, selector).toBeLessThanOrEqual(viewport + 0.5);
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+  expect(fits).toBe(true);
 }
 
 const WIDE_PARTS = [
@@ -225,12 +242,17 @@ test.describe('header from 40rem', () => {
   });
 
   test('header layout: one row at 640px and 1024px, with no overflow', async ({ page }) => {
-    await gotoRel(page, '');
+    // Each width is loaded at that size rather than resized into: straight after
+    // setViewportSize, Chromium and WebKit lay the page out at the new width with `vw` (the
+    // container's `--gutter`) still resolved against the old one, and correct it at a later
+    // rendering update, so a row read then is neither width's real layout.
     // Tablets: the nav and the theme switch beside the wordmark; Capabilities and Résumé wait.
     await page.setViewportSize({ width: 640, height: 800 });
+    await gotoRel(page, '');
     await expectOneRow(page, ['.brand', '.site-nav', '.site-header__end [data-theme-toggle]']);
     // The full row, at the width it first fits.
     await page.setViewportSize({ width: 1024, height: 800 });
+    await gotoRel(page, '');
     await expectOneRow(page, WIDE_PARTS);
   });
 
