@@ -12,9 +12,9 @@
  * - A measured stall (a hero still arriving after 3 s) marks the tab slow, even across a reload,
  *   and a later fast, large fetch clears the mark; an explicit override disables all of it.
  * - Density: heroes, cards and the phone reel get a candidate that covers 2× and 3× screens.
- * - Held media: until the page has loaded, only the priority image of /work/ is fetched; the
- *   images of its held regions (inside a phone's lazy-load distance) wait, then load. Nothing is
- *   held without JavaScript.
+ * - Held media: until the page has loaded, only the priority image of /work/ or a project page
+ *   is fetched; the images of its held regions (inside a phone's lazy-load distance) wait, then
+ *   load. Nothing is held without JavaScript.
  * Runs on desktop Chromium and mobile WebKit at a desktop width (the media loops' slow-mode
  * behaviour is in media.spec.ts). playwright.config.ts pins `net=fast` for every other spec.
  */
@@ -356,7 +356,10 @@ test.describe('slow path', () => {
       const path = new URL(r.url()).pathname;
       if (own.has(path)) requested.push(widths.get(path) ?? 0);
     });
-    await figure.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    // The figure, not its image: while the page holds its media the image has no box to scroll to.
+    await figure.evaluate((el) =>
+      el.closest('figure')!.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
     await expect.poll(() => stateOf(figure), { timeout: 30_000 }).toBe('full');
     expect(requested.length).toBeGreaterThanOrEqual(2);
     expect(requested[0]).toBeLessThanOrEqual(LITE_MAX);
@@ -469,7 +472,9 @@ test.describe('measured verdict', () => {
       const path = new URL(r.url()).pathname;
       if (own.has(path)) requested.push(widths.get(path) ?? 0);
     });
-    await figure.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await figure.evaluate((el) =>
+      el.closest('figure')!.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
     await expect.poll(() => stateOf(figure), { timeout: 30_000 }).toBe('full');
     expect(requested[0]).toBeLessThanOrEqual(LITE_MAX);
     expect(requested.at(-1)).toBeGreaterThan(LITE_MAX);
@@ -537,14 +542,15 @@ test.describe('measured verdict', () => {
 
 /**
  * Held media (src/lib/net-bootstrap.ts): fetched with the first frame, the /work/ row thumbnails
- * and archive lead finished just before or just after that frame was shown, and Lighthouse's
- * simulated LCP (which loads everything that finished before the observed paint alongside the
- * cover) jumped between ~1.8 s and ~2.6 s against a 2.5 s budget.
+ * and archive lead, or a project's body figures, finished just before or just after that frame
+ * was shown, and Lighthouse's simulated LCP (which loads everything that finished before the
+ * observed paint alongside the cover) jumped between ~1.8 s and ~2.6 s against a 2.5 s budget.
  */
 test.describe('held media', () => {
   /** The one priority image of each page (strict: a second one would fail the locator). */
   const PRIORITY: Record<string, string> = {
     'work/': '.lead__img[data-net-img="priority"]',
+    'work/bodycam-external/': `${HERO}[data-net-img="priority"]`,
   };
   const HELD = '[data-net-hold] img[data-net-img]:not([data-net-img="priority"])';
 
