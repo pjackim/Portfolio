@@ -2,6 +2,7 @@
 # Sources: html/Work/mordhaumod.html:68-70, :77-85, :109-118, :126-135, :144-156, :163; index.html:517-519
 title: Hardpoint Game Mode
 summary: "A freelance Unreal Engine 4 game mode commissioned by Mordhau's competitive community: a capture point that moves on a timer. Open-sourced and used in tournaments and leagues."
+tldr: "Mordhau's competitive community hired me to build a new game mode for the sword-fighting game. Teams fight to hold a capture point that keeps moving around the map, and holding it scores points. I released the code as open source, and the community used it in tournaments and leagues."
 role: Freelance developer
 year: 2021
 group: software
@@ -20,13 +21,13 @@ coverAlt: Proof-of-concept Hardpoint map of dark stone blocks and stairs around 
 media:
   - kind: image
     src: ./capture-zone-corridor.webp
+    pair: moving-point
     alt: Low view across a glowing yellow floor grid toward armored knights fighting at the end of a stone corridor.
-    caption: The objective — battle for positioning and occupation of a point that moves around the map on a timer.
     wide: true
   - kind: image
     src: ./capture-zone-melee.webp
+    pair: proof-of-concept-map
     alt: Knights fighting on and around a blue-lit floor grid in a blocky stone arena, with fallen fighters and dropped weapons.
-    caption: The lit floor grid marks the point. The map is my proof of concept.
     wide: true
   - kind: youtube
     id: 'EdJRI_kEXt8'
@@ -44,9 +45,21 @@ I built the mode in Unreal Engine 4 with server and client replication, using te
 
 ## What I built
 
+<div data-pair="moving-point" data-side="left">
+
+### Moving point
+
 A single point moves around the map on a timer. Once a team occupies it, it awards points to that team's players and to the team as a whole. The first team to 150 points wins.
 
+</div>
+
+<div data-pair="proof-of-concept-map" data-side="right">
+
+### Proof-of-concept map
+
 The client asked me to make only the mode itself; the map in these images is a proof-of-concept map I designed beyond that scope.
+
+</div>
 
 ## Outcome & lessons
 

@@ -60,7 +60,8 @@ before using any of their advice. The site's own look and voice are defined in
    - Projects are the evidence. Lead with the strongest work and show the real artifact
      (screenshot, loop, diagram, outcome) instead of adjectives.
    - Featured projects open with a scannable summary (what it is, Parker's role, the outcome, the
-     media) before the `Problem → Approach → What I built → Outcome` narrative.
+     media) before a short body whose shape fits the work (`docs/design/project-copy.md`:
+     Problem → Approach → What I built is one option, not the template).
    - The fact-only rule below still binds. "High-tier" is earned by presenting real work
      sharply, never by inflating claims.
 2. **A modern, professional, highly satisfying and interactive experience.**
@@ -200,7 +201,8 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
   `order` among featured projects, duplicate `legacyPaths`, or a featured count outside 3–8.
 - **Layouts/components** — `src/layouts/BaseLayout.astro` is the document shell (head/SEO,
   theme bootstrap, adaptive-image bootstrap, fonts, skip link, header/footer, inline CSP
-  hashing); `ProjectLayout.astro` is the project template built on it. `src/components/`
+  hashing); `ProjectLayout.astro` is the project template built on it; the first block under its cover is the
+  project's `tldr` (1–4 plain sentences, required frontmatter), the bottom line. `src/components/`
   holds page sections; `src/components/media/{MediaFigure,LoopVideo,YouTubeFacade}.astro`
   render the three media kinds.
   **Paired paragraphs**: to tie body text to the media that shows it, wrap the Markdown block in
@@ -228,6 +230,13 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
   `REMOVED_LEGACY` entries (e.g. `alvin` → `work/`). GitHub Pages can't send HTTP redirects, so
   these are real documents with a zero-delay `<meta http-equiv="refresh">`, a visible fallback
   link, and `noindex`.
+- **Error screens** — one component, `ErrorScreen.astro` (status readout, headline, next step, and
+  a panel with `RequestTrace.astro` and mono readouts), fed by the copy table in
+  `src/data/errors.ts`. `src/pages/404.astro` is the only one a host serves by itself
+  (`dist/404.html`); every other status builds to `errors/<code>/` (`src/pages/errors/[code].astro`)
+  as a drop-in error document, noindex and out of the sitemap. `src/scripts/error-screen.ts`
+  fills the requested path and the 404's "Closest match" into slots the layout already reserves.
+  A new status is one entry in `ERROR_SCREENS`; `tests/errors.spec.ts` covers every entry.
 - **Scripts** — `scripts/media/{build,check,verify,migrate,lib}.ts` (the media pipeline; runs
   on Node's native TypeScript type-stripping, so erasable syntax only — no enums/namespaces/param
   properties), `scripts/check-dist.ts` (the `dist/` size gate) and `scripts/new-project.ts`
