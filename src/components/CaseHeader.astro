@@ -41,7 +41,8 @@ const { kind, group, title, lede, class: className } = Astro.props;
   }
 
   .case-header__title {
-    max-inline-size: 22ch;
+    /* 22 of Geist's "0" at this weight, 0.02em wider than at 400 (tokens.css --ch). */
+    max-inline-size: calc(22 * (var(--ch) + 0.02em));
     margin-block-start: var(--space-s);
     font-size: var(--step-4);
     font-weight: 600;
@@ -50,7 +51,7 @@ const { kind, group, title, lede, class: className } = Astro.props;
   }
 
   .case-header__lede {
-    max-inline-size: 60ch;
+    max-inline-size: calc(60 * var(--ch));
     margin-block-start: var(--space-m);
     color: var(--text-muted);
     font-size: var(--step-1);

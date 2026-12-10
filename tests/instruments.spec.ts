@@ -36,7 +36,8 @@ declare global {
     __filterShifts?: number[];
     __capability?: (string | null)[];
     __vts?: ViewTransition[];
-    __loadYs?: number[];
+    __landingYs?: number[];
+    __atLoad?: number;
   }
 }
 
@@ -754,24 +755,34 @@ test.describe('in-page scrolling (Ruling G9)', () => {
   test.use({ reducedMotion: 'no-preference', viewport: { width: 1280, height: 800 } });
 
   test('a page loaded at a fragment lands on it at once', async ({ page }) => {
+    // Every frame's position from the landing (the first frame off the top) to 700 ms after
+    // load is one value. Anything above the target that settles late (a web font swapping in,
+    // a box sized after first layout) makes the browser re-anchor to the fragment: a second
+    // value, whether that happens before load or after.
     await page.addInitScript(() => {
-      window.__loadYs = [];
+      window.__landingYs = [];
+      let end = Infinity;
       addEventListener('load', () => {
-        const start = performance.now();
-        const sample = () => {
-          window.__loadYs!.push(Math.round(scrollY));
-          if (performance.now() - start < 700) requestAnimationFrame(sample);
-        };
-        sample();
+        window.__atLoad = Math.round(scrollY);
+        end = performance.now() + 700;
       });
+      const sample = () => {
+        const y = Math.round(scrollY);
+        if (y > 0 || window.__landingYs!.length) window.__landingYs!.push(y);
+        if (performance.now() < end) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
     });
     await gotoRel(page, '#about');
     await page.waitForLoadState('load');
     await page.waitForTimeout(900);
-    const ys = (await page.evaluate(() => window.__loadYs)) ?? [];
+    const { ys, atLoad } = await page.evaluate(() => ({
+      ys: window.__landingYs ?? [],
+      atLoad: window.__atLoad,
+    }));
+    expect(atLoad, 'scrolled to the fragment by load').toBeGreaterThan(0);
     expect(ys.length).toBeGreaterThan(3);
-    expect(ys[0]).toBeGreaterThan(0);
-    expect(new Set(ys).size, `scroll positions after load: ${[...new Set(ys)]}`).toBe(1);
+    expect(new Set(ys).size, `scroll positions from the landing on: ${[...new Set(ys)]}`).toBe(1);
     await expect(page.locator('#about')).toBeInViewport();
     await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
   });
