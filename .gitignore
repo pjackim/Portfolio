@@ -33,3 +33,7 @@ docs/codebase/
 # design-sync output and scratch
 ds-bundle/
 .design-sync/.*
+
+# npm is the package manager; keep a local `bun install` from adding a second lockfile
+bun.lock
+bun.lockb
