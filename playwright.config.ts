@@ -34,6 +34,8 @@ const baseURL = envBase ? envBase.replace(/\/?$/, '/') : LOCAL_URL;
 
 export default defineConfig({
   testDir: 'tests',
+  // Node's built-in runner owns tests/unit (`npm run test:unit`); they aren't browser specs.
+  testIgnore: 'unit/**',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
