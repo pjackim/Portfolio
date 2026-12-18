@@ -159,12 +159,16 @@ Custom agents in `.claude/agents/`. Their hooks live in `.claude/hooks/`.
 ## Commands
 
 - `npm ci` — install (Node ≥22.18 locally, 24 in CI; see `.nvmrc`). npm is the package manager
-  (`package-lock.json`); a stray `bun.lock` is not part of the project
+  (`package-lock.json`); `bun.lock` is gitignored so a local `bun install` can't add a second lockfile.
+  `make help` lists thin `make` wrappers (`setup`, `build`, `test`, `all`, `deploy`, …) over these scripts
 - `npm run dev` — dev server at `http://localhost:4321/Portfolio/`
 - `npm run build` — `astro check` + `astro build` → `dist/`; `npm run build:only` skips the
   type check
 - `npm run lint` — `prettier --check .` + `astro check` + `check:media`; `npm run format` to
   autofix Prettier issues
+- `npm run test:unit` — Node's built-in test runner over `tests/unit/*.test.ts` (pure helpers in
+  `src/lib/` and `scripts/media/lib.ts`; no build or browser needed). Playwright ignores that
+  folder. `npm test` runs unit then e2e
 - `npm run test:e2e` — Playwright specs in `tests/` (chromium, mobile-chrome, webkit projects)
   against `astro preview` of `dist/`; run `npm run build:only` first. Browsers: `npx playwright
 install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.spec.ts
@@ -183,7 +187,7 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
 - `npm run og` — regenerate the header logo asset (`src/assets/brand/logo-mark.webp`),
   `public/og-default.png`, the favicon and the touch icons from the master logo
   `src/assets/brand/logo.png`
-- `npm run ci` — `lint` + `build:only` + `test:e2e`, the local approximation of the CI gate
+- `npm run ci` — `lint` + `test:unit` + `build:only` + `test:e2e`, the local approximation of the CI gate
 - `npm run clean` — delete build/cache/test output (`-- --all` also removes `node_modules`); VS Code
   tasks for all of the above live in `.vscode/tasks.json`
 - `npm run graph` — open the codebase-memory-mcp graph UI on this checkout (indexes it if
@@ -268,9 +272,10 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
 - **Build info** — `src/lib/build-info.ts` derives the footer year from `SOURCE_DATE_EPOCH` or
   HEAD's commit date (not wall clock), so builds are byte-reproducible; don't introduce
   `new Date()` into rendered output.
-- **CI** — `.github/workflows/ci.yml` (format, media, check, build, dist size, e2e, LHCI),
-  `deploy.yml` (Pages deploy, then `@prod` Playwright against the live URL), `links.yml`
-  (weekly link check).
+- **CI** — `.github/workflows/ci.yml` (format, media, check, unit, build, dist size, e2e, LHCI),
+  `deploy.yml` (publishes the exact `dist/` that CI built and tested, then `@prod` Playwright
+  against the live URL), `links.yml` (weekly link check). Dependabot waits 3 days after a
+  release before proposing it.
 
 ## Conventions & gotchas
 
