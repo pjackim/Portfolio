@@ -150,6 +150,13 @@
 
     // ── Tests ──────────────────────────────────────────────────────────────
     {
+      "label": "Test: unit",
+      "detail": "node --test on tests/unit (build-time helpers, no browser)",
+      "type": "shell",
+      "command": "bun run test:unit",
+      "problemMatcher": []
+    },
+    {
       "label": "Test: e2e (all browsers)",
       "detail": "Build, then Playwright on chromium + mobile-chrome + webkit",
       "type": "shell",
@@ -201,12 +208,13 @@
     // ── CI ─────────────────────────────────────────────────────────────────
     {
       "label": "CI: full local verification",
-      "detail": "Mirrors ci.yml: format → media → types → build → e2e → Lighthouse",
+      "detail": "Mirrors ci.yml: format → media → types → unit → build → e2e → Lighthouse",
       "dependsOrder": "sequence",
       "dependsOn": [
         "Check: format",
         "Check: media",
         "Check: types",
+        "Test: unit",
         "Build: fast (skip type check)",
         "CI: e2e step",
         "CI: Lighthouse step"
@@ -216,7 +224,7 @@
     },
     {
       "label": "CI: quick (no Lighthouse)",
-      "detail": "npm run ci — lint + build + e2e",
+      "detail": "npm run ci — lint + unit + build + e2e",
       "type": "shell",
       "command": "bun run ci",
       "group": "test",
