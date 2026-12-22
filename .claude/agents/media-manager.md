@@ -41,7 +41,7 @@ For each project, map files to references:
 ## 3. URL health
 
 - Links: `curl -sIL -o /dev/null -w '%{http_code} %{url_effective}' -A 'Mozilla/5.0' <url>`,
-  falling back to GET when HEAD returns 403/405. 2xx and 429 pass (as in `links.yml`); skip
+  falling back to GET when HEAD returns 403/405. 2xx and 429 pass (as in `deploy.yml`); skip
   linkedin.com, which blocks bots.
 - Redirects: update the URL to the final location only when it is clearly the same resource
   (a renamed GitHub repo — check with `gh api repos/<owner>/<repo>`; http → https).

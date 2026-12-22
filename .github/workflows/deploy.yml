@@ -1,7 +1,6 @@
 # Astro build and deploy to GitHub Pages (spec-architecture.md §7). `verify` re-runs the CI
-# quality gate as a reusable workflow (its Lighthouse step no-ops here — it only runs
-# `if: github.event_name == 'pull_request'`) and uploads the `dist/` it built and tested;
-# `package` turns that exact `dist/` into the Pages artifact, so what ships is what passed, with
+# quality gate as a reusable workflow and uploads the `dist/` it built and tested;
+# `links` reports rot in that build's outbound links and never fails; `package` turns that exact `dist/` into the Pages artifact, so what ships is what passed, with
 # no second build or `npm install`; `deploy` publishes it; `smoke-prod` waits out Pages CDN
 # propagation and then runs the `@prod`-tagged Playwright subset against the live URL.
 #
@@ -31,6 +30,33 @@ jobs:
   # (actionlint syntax-check) — the called workflow's own `quality` job already has one.
   verify:
     uses: ./.github/workflows/ci.yml
+
+  # Internal links and assets are covered by tests/links.spec.ts. `--root-dir` turns the site's
+  # root-relative links (/Portfolio/…) into file: URIs, which the http(s)-only scheme filter then
+  # skips — without it lychee reports each one as an error.
+  links:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Download the tested site build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Check external links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --root-dir ${{ github.workspace }}/dist
+            --scheme https
+            --scheme http
+            --exclude 'linkedin\.com'
+            --accept 200,429
+            --no-progress
+            'dist/**/*.html'
+          fail: false
 
   package:
     needs: verify

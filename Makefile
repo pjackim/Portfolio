@@ -3,18 +3,20 @@
 
 NPM ?= npm
 REPO ?= pjackim/Portfolio
+COMMIT ?= HEAD
 
 .DEFAULT_GOAL := help
-.PHONY: help all setup build check lint format test test-unit test-e2e lhci ci dev preview clean deploy
+.PHONY: help all setup build check lint format test test-unit test-e2e lhci ci ship dev preview clean deploy
 
 help: ## List the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z0-9-]+:.*## / { printf "  %-10s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 all: lint test-unit build test-e2e ## Lint, unit tests, build and end-to-end tests (the CI gate)
 
-setup: ## Install dependencies from the lockfile and the Playwright browsers
+setup: ## Install dependencies from the lockfile, the Playwright browsers and the git hooks
 	$(NPM) ci
 	npx playwright install chromium webkit
+	@sh scripts/ci/setup-hooks.sh
 
 build: ## Build the site into dist/ (no type check; see `make check`)
 	$(NPM) run build:only
@@ -40,8 +42,11 @@ test-e2e: ## Playwright specs against `astro preview` of dist/
 lhci: ## Lighthouse CI budgets against dist/
 	$(NPM) run test:lhci
 
-ci: ## Same as `npm run ci`
-	$(NPM) run ci
+ci: ## Every check, on a clean copy of the last commit (QUICK=1 leaves out the browser tests and Lighthouse)
+	@FORCE="$(FORCE)" sh scripts/ci/ci.sh "$(COMMIT)" ci:quick $(if $(QUICK),,ci:browser)
+
+ship: ## Run every check on a pull request merged with master, then merge it, which deploys (PR=12; DRY=1 stops before)
+	@DRY="$(DRY)" FORK="$(FORK)" REPO="$(REPO)" sh scripts/ci/ship.sh "$(PR)"
 
 dev: ## Dev server at http://localhost:4321/Portfolio/
 	$(NPM) run dev

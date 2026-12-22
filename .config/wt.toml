@@ -29,8 +29,8 @@ format = "npm run -s format:check"
 check = "npm run -s check"
 media = "npm run -s check:media"
 
-# No pre-merge hook: build + Playwright took minutes per merge. GitHub CI (ci.yml) runs the
-# full gate on push; run `wt ci` (below) locally when a change needs it before landing.
+# No pre-merge hook: build + Playwright took minutes per merge. The pre-push hook
+# checks each push (.githooks/pre-push), and `make ship` runs the full gate before a merge.
 #
 # Not used here: post-start (no background setup is needed; `wt dev` starts a server on
 # demand), post-merge (deploys happen on push via deploy.yml, and pushing is the human's

@@ -1,19 +1,19 @@
+# The full gate, run once per deploy (deploy.yml calls it) or by hand, never on a pull request: GitHub Actions minutes
+# are limited, so the pre-push hook, `make ci` and `make ship` run the same npm scripts on your own machine first.
 name: CI
 
 on:
-  pull_request:
-    branches: [master]
   workflow_call: {}
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
-# A new push to a PR supersedes its running check. Deploy's call on master must never be
-# cancelled by the next push's call, or that deploy fails halfway; Pages queues them instead.
+# Deploy's call on master must never be cancelled by the next push's call, or that deploy fails
+# halfway; Pages queues them instead.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   quality:
@@ -61,7 +61,6 @@ jobs:
       - name: End-to-end tests
         run: npm run test:e2e
       - name: Lighthouse CI
-        if: github.event_name == 'pull_request'
         run: npm run test:lhci
       - name: Upload site build
         if: always()
