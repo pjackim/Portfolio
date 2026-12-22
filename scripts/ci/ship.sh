@@ -23,13 +23,14 @@ main="$(field .base.repo.default_branch)"
   refuse "it comes from a fork, and the checks would run its code here; read it, then add FORK=1"
 head="$(field .head.sha)"
 
-# GitHub keeps the result of the merge at refs/pull/<n>/merge: exactly the files the merge commit will hold.
-git fetch -q origin "+refs/heads/$main:refs/remotes/origin/$main" "+refs/pull/$pr/head:refs/ci/pr-head" \
-  "+refs/pull/$pr/merge:refs/ci/pr" 2> /dev/null ||
-  refuse "GitHub has no merge for it; bring it up to date with $main if it conflicts, or try again in a minute"
+# Merged here, since GitHub's own copy (refs/pull/<n>/merge) stays on the old $main until the pull request changes. The
+# tree is what the merge commit will hold.
+git fetch -q origin "+refs/heads/$main:refs/remotes/origin/$main" "+refs/pull/$pr/head:refs/ci/pr-head" ||
+  refuse "could not fetch it"
+[ "$(git rev-parse refs/ci/pr-head)" = "$head" ] || refuse "it changed meanwhile; run this again"
 base="$(git rev-parse "refs/remotes/origin/$main")"
-[ "$(git rev-parse refs/ci/pr^1 refs/ci/pr^2)" = "$(printf '%s\n%s' "$base" "$head")" ] ||
-  refuse "GitHub's merge of it is out of date; try again in a minute"
+tree="$(git merge-tree --write-tree "$base" "$head")" || refuse "it conflicts with $main; merge $main into it first"
+git update-ref refs/ci/pr "$(git commit-tree "$tree" -p "$base" -p "$head" -m "Merge pull request #$pr")"
 
 echo "#$pr: $(field .title)"
 sh "$(git rev-parse --show-toplevel)/scripts/ci/ci.sh" "$(git rev-parse refs/ci/pr)" ci:quick ci:browser || refuse "the checks failed (above)"
