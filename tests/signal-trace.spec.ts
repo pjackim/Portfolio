@@ -140,13 +140,16 @@ test.describe('touch', () => {
     await instantTo(timeline, 0.3);
     const before = await page.evaluate(() => scrollY);
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', {
-      x: 60,
-      y: 600,
-      yDistance: -300,
-      gestureSourceType: 'touch',
-    });
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(before + 200);
+    // Raw touch events, as in hero-graph.spec.ts: a synthesized gesture didn't scroll on CI's Linux.
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: at === undefined ? [] : [{ x: 60, y: at }],
+      });
+    await touch('touchStart', 600);
+    for (let step = 1; step <= 15; step++) await touch('touchMove', 600 - step * 20);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 200);
+    await touch('touchEnd');
     await expect(timeline).not.toHaveAttribute('data-locked', { timeout: 5000 });
     await expect(page.locator('html')).not.toHaveAttribute('data-cancelled');
   });
