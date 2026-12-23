@@ -66,7 +66,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.locator('[data-theme-toggle]').locator('visible=true').first().click();
       const pinned = colorScheme === 'light' ? 'dark' : 'light';
       await expect(page.locator('html')).toHaveAttribute('data-scheme', pinned);
-      expect(await paperContrast(page), `pinned ${pinned}`).toBeGreaterThan(7);
+      // Polled: the ground's computed colour can lag the attribute on a busy machine.
+      await expect
+        .poll(() => paperContrast(page), { message: `pinned ${pinned}` })
+        .toBeGreaterThan(7);
     });
   });
 }
