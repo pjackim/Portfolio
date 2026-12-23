@@ -22,7 +22,7 @@ import { gotoRel } from './helpers/routes.ts';
 
 test.use({ reducedMotion: 'reduce' });
 
-/** The "Update in progress" strip's height in px: 1.25rem while it's on (UpdateBanner.astro). */
+/** The "Work in progress" strip's height in px: 1.25rem while it's on (UpdateBanner.astro). */
 const STRIP = UPDATE_IN_PROGRESS ? 20 : 0;
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
@@ -235,7 +235,7 @@ test.describe('update strip', () => {
       for (const route of ['', 'work/', 'work/trip-planner/']) {
         await gotoRel(page, route);
         const strip = page.locator('.update-banner');
-        await expect(strip).toHaveText('Update in progress');
+        await expect(strip).toHaveText('Work in progress // WIP');
         await expect(strip).toHaveCSS('background-color', 'rgb(0, 122, 51)');
         const width = await page.evaluate(() => document.body.getBoundingClientRect().width);
         for (const y of [0, 600]) {
