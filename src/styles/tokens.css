@@ -98,7 +98,7 @@
   --measure: calc(66 * var(--ch));
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
   /* --header-h is the whole sticky header, which everything that clears it follows: its row, and
-     the "Update in progress" strip above the row while that is on. */
+     the "Work in progress" strip above the row while that is on. */
   --header-row-h: 3.5rem;
   --banner-h: 0rem;
   --header-h: calc(var(--banner-h) + var(--header-row-h));

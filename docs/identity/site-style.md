@@ -46,7 +46,7 @@ effect**, and don't add a new signature per section (see [anti-slop.md](../desig
 - **One accent.** `--accent` / `--accent-hover` for focus, active state, the caret, reticle, the
   signal square, link-underline hover. `--danger` exists for the error screens only: the status
   square and the request trace's stop.
-- **Temporary:** the green "Update in progress" strip (`UpdateBanner.astro`, `#007a33` with white
+- **Temporary:** the green "Work in progress" strip (`UpdateBanner.astro`, `#007a33` with white
   in both themes) is the author's joke while the site is being reworked. It is outside this
   palette on purpose; `UPDATE_IN_PROGRESS` in `src/data/site.ts` turns it off.
 - **The logo is bare**, on no tile: its paper is near-white on the dark theme and graphite on the
