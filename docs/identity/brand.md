@@ -36,7 +36,11 @@ here that is not built from the shared parts: it is a supplied illustration, use
 
 - **Master:** `src/assets/brand/logo.png`, a transparent 1254×1254 PNG. `npm run og` crops it to
   its shape (`logo-mark.webp`, which the header and footer serve) and renders the favicon, touch
-  icons and OG card from it. Never redraw or recolour it.
+  icons and OG card from it. Never redraw or recolour it by hand.
+- **Light scheme:** white paper vanishes on the light ground and leaves only the "J", so
+  `npm run og` also writes `logo-mark-light.webp`: the same pixels with the paper in graphite
+  (the dark scheme's `--line`), its fold shadows kept and the orange untouched. `Logo.astro`
+  shows the one for the scheme in force. Icons and the OG card keep the white paper.
 - **Ground:** transparent on the site: `Logo.astro` draws the mark bare, so it takes the page's
   ground in both themes. The favicon and touch icons are transparent too. The OG card keeps
   its graphite ground.

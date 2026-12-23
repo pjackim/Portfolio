@@ -25,6 +25,8 @@ export const BRAND_DIR = resolve(ROOT, 'src/assets/brand');
 export const LOGO_SOURCE = resolve(BRAND_DIR, 'logo.png');
 /** The master cropped to its visible shape (render-mark.ts); what the site's header serves. */
 export const LOGO_MARK = resolve(BRAND_DIR, 'logo-mark.webp');
+/** The same mark in graphite paper (`graphitePaper`), for the light scheme. */
+export const LOGO_MARK_LIGHT = resolve(BRAND_DIR, 'logo-mark-light.webp');
 
 /** Dark and light hex values of the tokens in src/styles/tokens.css (spec-design-content §1a). */
 export const COLOR = {
@@ -66,6 +68,35 @@ export async function trimmedLogo(): Promise<Buffer> {
     .extract({ left, top, width: right - left + 1, height: bottom - top + 1 })
     .png()
     .toBuffer();
+}
+
+/** The brightest channel of the master's lit paper (about `#f5f4f0`), which becomes graphite. */
+const PAPER = 0xf5;
+
+/**
+ * The mark for a light ground: the same pixels, with the near-white paper dyed graphite
+ * (`COLOR.line`). Each paper pixel keeps its own brightness relative to the lit paper, so the fold
+ * shadows fall where they do in the master; the orange J and every edge's alpha are untouched.
+ * Paper and J are told apart by saturation, eased between the two so their shared edges stay smooth.
+ */
+export async function graphitePaper(mark: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(mark)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const graphite = [1, 3, 5].map((at) => parseInt(COLOR.line.slice(at, at + 2), 16));
+  for (let i = 0; i < data.length; i += 4) {
+    const rgb = [data[i]!, data[i + 1]!, data[i + 2]!];
+    const max = Math.max(...rgb);
+    const saturation = max === 0 ? 0 : (max - Math.min(...rgb)) / max;
+    const t = Math.min(1, Math.max(0, (saturation - 0.12) / 0.38));
+    const orange = t * t * (3 - 2 * t);
+    const light = Math.min(1, max / PAPER);
+    rgb.forEach((value, c) => {
+      data[i + c] = Math.round(value * orange + graphite[c]! * light * (1 - orange));
+    });
+  }
+  return sharp(data, { raw: info }).png().toBuffer();
 }
 
 /** The trimmed mark at exactly `height` px tall (Lanczos), as a PNG; width follows its aspect. */

@@ -30,15 +30,18 @@ interface Props {
 
 const { projects, class: className } = Astro.props;
 
-/** Each chip's name reads its label and count ("Data & ML, 1 project"): it starts with the
-    visible label, and the padded count ("01") isn't read out as digits. */
-const plural = (n: number) => `${n} ${n === 1 ? 'project' : 'projects'}`;
+/** Each chip's name starts with the words it shows, then says what the number counts (WCAG 2.5.3,
+    label in name): "Data & ML 01, 1 project". A count drawn without a padding zero is already
+    there in words ("All, 15 projects"), so it isn't said twice. */
+const chipName = (label: string, n: number) => {
+  const drawn = pad2(n) === String(n) ? '' : ` ${pad2(n)}`;
+  return `${label}${drawn}, ${n} ${n === 1 ? 'project' : 'projects'}`;
+};
 const chips = [
-  { id: '', label: 'All', name: 'All', count: projects.length },
+  { id: '', label: 'All', count: projects.length },
   ...CAPABILITIES.map((id) => ({
     id,
     label: CAPABILITY_GROUPS.find((g) => g.id === id)?.tab ?? CAPABILITY_LABELS[id],
-    name: CAPABILITY_LABELS[id],
     count: projects.filter((p) => p.data.capabilities.includes(id)).length,
   })).filter((chip) => chip.count > 0),
 ];
@@ -58,13 +61,13 @@ const chips = [
     </span>
   </div>
   <div class="work-filter__chips" role="group" aria-label="Filter by capability">
-    {chips.map(({ id, label, name, count }) => (
+    {chips.map(({ id, label, count }) => (
       <button
         type="button"
         class="work-filter__chip"
         data-capability={id}
         aria-pressed={id === '' ? 'true' : 'false'}
-        aria-label={`${name}, ${plural(count)}`}
+        aria-label={chipName(label, count)}
       >
         <span class="work-filter__led" />
         <span class="work-filter__label">{label}</span>
@@ -150,7 +153,11 @@ const chips = [
       padding-inline: var(--gutter);
       overflow-x: auto;
       overscroll-behavior-x: contain;
-      scrollbar-width: thin;
+      scroll-padding-inline: var(--gutter);
+      /* No scrollbar on any pointer: it would sit on the chips' edge. The row still scrolls by
+         swipe, trackpad and wheel, and tabbing to a chip brings it in (the cut-off chip under the
+         edge fade says there is more). */
+      scrollbar-width: none;
       mask-image: linear-gradient(
         to right,
         transparent,
@@ -160,15 +167,8 @@ const chips = [
       );
     }
 
-    /* Touch screens swipe it; a scrollbar would only crowd the chips. */
-    @media (hover: none) {
-      .work-filter__chips {
-        scrollbar-width: none;
-      }
-
-      .work-filter__chips::-webkit-scrollbar {
-        display: none;
-      }
+    .work-filter__chips::-webkit-scrollbar {
+      display: none;
     }
 
     .work-filter__chip {

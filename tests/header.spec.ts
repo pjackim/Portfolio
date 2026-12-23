@@ -44,12 +44,12 @@ const phoneItem = (page: Page, id: string) => page.locator(`.phone-nav__item[dat
 
 /**
  * The logo on show has loaded (not a broken image) and is decorative, sits on no tile
- * in both colour schemes (its white paper vanishes on a light ground), and fits inside it.
+ * in both colour schemes (each has its own mark: tests/logo.spec.ts), and fits inside it.
  */
 async function expectLogoTransparent(page: Page, where: string): Promise<void> {
   const logo = headerLogo(page);
   await expect(logo, where).toBeVisible();
-  const mark = logo.locator('img');
+  const mark = logo.locator('img').locator('visible=true');
   await expect(mark, where).toHaveAttribute('alt', '');
   await expect
     .poll(() => mark.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), {

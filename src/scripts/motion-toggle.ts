@@ -4,10 +4,9 @@
  * reduced motion that wins: the chip reads `MOTION ○ OFF (SYSTEM)`, is `aria-disabled`, and its
  * description says why.
  *
- * Semantics: a toggle button named "Motion" — the chip's visible label, so the accessible name
- * starts with what's on screen (WCAG 2.5.3, label in name) — and pressed while motion is on. The
- * name never changes with the state (ARIA APG: a toggle's label must not); the visible ON / OFF
- * is what `aria-pressed` says. The chip is rendered `hidden` and only revealed here, so without
+ * Semantics: a toggle button named by the words it shows ("Motion On", "Motion Off"), so asking
+ * for it by what's on screen works (WCAG 2.5.3, label in name), and pressed while motion is on:
+ * the name and `aria-pressed` always say the same thing. The chip is rendered `hidden` and only revealed here, so without
  * JS there is no control that can't work.
  */
 import {
@@ -19,6 +18,9 @@ import {
 } from './motion';
 
 const buttons = document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]');
+/** The chip's description, beside it in its slot (MotionToggle.astro). */
+const noteOf = (button: HTMLElement) =>
+  button.parentElement?.querySelector<HTMLElement>('[data-motion-note]');
 
 function render(): void {
   const system = systemReducesMotion();
@@ -31,7 +33,7 @@ function render(): void {
     else button.removeAttribute('aria-disabled');
     const label = button.querySelector('[data-motion-state]');
     if (label) label.textContent = system ? 'Off (system)' : on ? 'On' : 'Off';
-    const note = button.querySelector('[data-motion-note]');
+    const note = noteOf(button);
     if (system && note?.id) button.setAttribute('aria-describedby', note.id);
     else button.removeAttribute('aria-describedby');
     button.hidden = false;
@@ -39,7 +41,7 @@ function render(): void {
 }
 
 buttons.forEach((button, i) => {
-  const note = button.querySelector<HTMLElement>('[data-motion-note]');
+  const note = noteOf(button);
   if (note) note.id = `motion-note-${i}`;
   button.addEventListener('click', () => {
     if (systemReducesMotion()) return;

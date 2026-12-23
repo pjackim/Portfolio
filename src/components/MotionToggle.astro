@@ -2,8 +2,8 @@
 /**
  * Site-wide Motion toggle chip (interactions spec §1): `MOTION ● ON` / `MOTION ○ OFF`, or
  * `MOTION ○ OFF (SYSTEM)` (disabled, described) when the OS asks for reduced motion. A toggle
- * button named "Motion" — its visible label, so the name starts with what's on screen (WCAG
- * 2.5.3, label in name) — pressed while motion is on (Ruling G14, amending G3). Drop it in
+ * button named by exactly what it shows ("Motion On", WCAG 2.5.3, label in name), so it takes no
+ * `aria-label` and nothing else may be written inside it; pressed while motion is on. Drop it in
  * anywhere; every instance on a page drives and mirrors the same setting (see
  * src/scripts/motion-toggle.ts, loaded through the page's one motion-layer entry, MotionLayer).
  *
@@ -31,23 +31,18 @@ const { class: className, deferLayer = false } = Astro.props;
     <span class="motion-toggle__dot"></span>
     <span>Off (system)</span>
   </span>
-  <button
-    type="button"
-    class="motion-toggle"
-    data-motion-toggle
-    aria-label="Motion"
-    aria-pressed="true"
-    hidden
-  >
+  <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="true" hidden>
     <span>Motion</span>
     <span class="motion-toggle__dot"></span>
     <span class="motion-toggle__state" data-motion-state>
       On
     </span>
-    <span class="visually-hidden" data-motion-note>
-      Motion is off because your device is set to reduce motion.
-    </span>
   </button>
+  <!-- The button's description while the system has motion off. Outside it (or it would join the
+       name) and `hidden`: read through the button only, never as loose text. -->
+  <span data-motion-note hidden>
+    Motion is off because your device is set to reduce motion.
+  </span>
 </span>
 
 <!-- Wired by the motion layer, one module per page whatever renders it (src/scripts/motion-toggle.ts). -->
