@@ -2,7 +2,7 @@
  * The site header (SiteHeader.astro, Portfolio.dc.html `navDesk`/`navMob`), as deployed.
  * - From 40rem: one 3.5rem row on the page ground — the home link (logo + wordmark) at the
  *   start and, at the end, the numbered nav (About/Experience/Work/Contact), Capabilities, the
- *   Résumé link and the theme switch. Capabilities, Résumé and the nav's 01–04 indices need
+ *   Résumé link and the theme switch. Résumé needs 51rem and the nav's 01–04 indices need
  *   64rem; below it the labels stand alone. On the home page the nav is a scroll-spy: each
  *   item's bar fills once its section has been reached, the nearest section to the header is
  *   `.is-active`, and at the top of the page nothing is marked. Off the home page the current
@@ -276,7 +276,7 @@ test.describe('header from 40rem', () => {
     await expect(page.locator('.brand')).toHaveAccessibleName(/home/i);
   });
 
-  test('header breakpoints: the wordmark from 40rem; Capabilities, Résumé and the indices from 64rem', async ({
+  test('header breakpoints: the wordmark and Capabilities from 40rem, Résumé from 51rem, the indices from 64rem', async ({
     page,
   }) => {
     await gotoRel(page, '');
@@ -287,11 +287,13 @@ test.describe('header from 40rem', () => {
     const index = page.locator('.site-nav__idx').first();
     const caps = page.locator('.site-header__caps');
     const resume = page.locator('.site-header__resume');
-    for (const { width, wide, full } of [
-      { width: 639, wide: false, full: false },
-      { width: 640, wide: true, full: false },
-      { width: 1023, wide: true, full: false },
-      { width: 1024, wide: true, full: true },
+    for (const { width, wide, cv, full } of [
+      { width: 639, wide: false, cv: false, full: false },
+      { width: 640, wide: true, cv: false, full: false },
+      { width: 815, wide: true, cv: false, full: false },
+      { width: 816, wide: true, cv: true, full: false },
+      { width: 1023, wide: true, cv: true, full: false },
+      { width: 1024, wide: true, cv: true, full: true },
     ]) {
       await page.setViewportSize({ width, height: 800 });
       await expect(brand, `home link at ${width}px`).toBeVisible({ visible: wide });
@@ -299,21 +301,29 @@ test.describe('header from 40rem', () => {
       await expect(nav, `nav at ${width}px`).toBeVisible({ visible: wide });
       await expect(phoneNav, `phone bar at ${width}px`).toBeVisible({ visible: !wide });
       await expect(index, `01 at ${width}px`).toBeVisible({ visible: full });
-      await expect(caps, `Capabilities at ${width}px`).toBeVisible({ visible: full });
-      await expect(resume, `Résumé at ${width}px`).toBeVisible({ visible: full });
+      await expect(caps, `Capabilities at ${width}px`).toBeVisible({ visible: wide });
+      await expect(resume, `Résumé at ${width}px`).toBeVisible({ visible: cv });
     }
   });
 
-  test('header layout: one row at 640px and 1024px, with no overflow', async ({ page }) => {
+  test('header layout: one row at 640px, 816px and 1024px, with no overflow', async ({ page }) => {
     // Each width is loaded at that size rather than resized into: straight after
     // setViewportSize, Chromium and WebKit lay the page out at the new width with `vw` (the
     // container's `--gutter`) still resolved against the old one, and correct it at a later
     // rendering update, so a row read then is neither width's real layout.
-    // Tablets: the nav and the theme switch beside the wordmark; Capabilities and Résumé wait.
+    // Small tablets: the nav, Capabilities and the theme switch beside the wordmark.
     await page.setViewportSize({ width: 640, height: 800 });
     await gotoRel(page, '');
-    await expectOneRow(page, ['.brand', '.site-nav', '.site-header__end [data-theme-toggle]']);
-    // The full row, at the width it first fits.
+    await expectOneRow(page, [
+      '.brand',
+      '.site-nav',
+      '.site-header__caps',
+      '.site-header__end [data-theme-toggle]',
+    ]);
+    // Résumé joins at the width it first fits, and so do the indices.
+    await page.setViewportSize({ width: 816, height: 800 });
+    await gotoRel(page, '');
+    await expectOneRow(page, WIDE_PARTS);
     await page.setViewportSize({ width: 1024, height: 800 });
     await gotoRel(page, '');
     await expectOneRow(page, WIDE_PARTS);
