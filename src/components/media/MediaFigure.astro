@@ -12,7 +12,8 @@
  *   else a WebP of it at source width; with JS that link, and a click on the image, open it in
  *   the project's lightbox instead (Lightbox.astro, src/scripts/lightbox.ts), which marks
  *   such figures `data-zoomable`.
- * - video → LoopVideo (a click on any video opens a playing copy in the lightbox); youtube →
+ * - video → LoopVideo, with a "Full size" link to the MP4 (with JS that link, and a click on the
+ *   picture, open a playing copy in the lightbox: the link is the keyboard's way in); youtube →
  *   YouTubeFacade (its own player: never in the lightbox).
  * `wide` images and YouTube players take the wider column on desktop (ProjectLayout owns the
  * grid; this component only marks the figure `figure--wide`). An `inline` figure sits beside its
@@ -23,7 +24,7 @@
 import { getImage, Picture } from 'astro:assets';
 import { pad2 } from '../../lib/format';
 import { adaptive, candidateWidths, frameMode, imageFacts, scalableSizes } from '../../lib/images';
-import type { MediaItem } from '../../lib/media';
+import { videoSources, type MediaItem } from '../../lib/media';
 import { pageStyle } from '../../lib/page-style';
 import Arrow from '../Arrow.astro';
 import LoopVideo from './LoopVideo.astro';
@@ -100,6 +101,9 @@ const image =
       })()
     : undefined;
 
+/** The "Full size" link of a video: the file itself, larger than the column on every video. */
+const videoHref = item.kind === 'video' ? videoSources(projectId, item.src).mp4 : undefined;
+
 const number = pad2(index);
 const caption = item.caption;
 ---
@@ -161,6 +165,12 @@ const caption = item.caption;
         data-width={image.fullWidth}
         data-height={image.fullHeight}
       >
+        Full size<span class="visually-hidden"> of figure {index}</span>
+        <Arrow dir="up-right" />
+      </a>
+    )}
+    {videoHref && (
+      <a class="figure__full" href={videoHref} data-lightbox-video>
         Full size<span class="visually-hidden"> of figure {index}</span>
         <Arrow dir="up-right" />
       </a>
