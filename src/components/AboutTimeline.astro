@@ -1,39 +1,60 @@
 ---
 /**
  * About timeline (Portfolio.dc.html, Claude Design, Sept 2026): the path from graphic design at
- * 10 to security research at JHU APL, one stop per `site.timeline` entry. A real ordered list
- * either way; only its layout changes.
+ * 10 to security research at JHU APL, one stop per `site.timeline` entry. A real ordered list,
+ * drawn as a constellation at every width: a canvas behind the stops (src/scripts/about-timeline.ts,
+ * fetched by the motion layer after load) draws a drifting field of points, the path through the
+ * stops, and an accent trace that follows the reader's scroll down the path, revealing each stop as
+ * it arrives. Only the stops' layout changes (src/lib/timeline.ts):
  *
- * - Narrow (below 62.5rem): a vertical rail. Each stop's mono marker sits in the readout rail
- *   (the home page's date column), a hollow square on a hairline marks it, and the current stop
- *   is a solid accent bar at the rail's foot.
- * - Wide: a constellation. Stops alternate either side of the centre on a jittered zig-zag
- *   (src/lib/timeline.ts), and a canvas behind them (src/scripts/about-timeline.ts, fetched by the
- *   motion layer after load) draws a drifting field of points, the path through the stops, and an
- *   accent trace that follows the reader's scroll down the path, revealing each stop as it
- *   arrives. Before the canvas is live (no JS, or not loaded yet) each stop shows a static node
- *   square instead, and every stop is visible. With motion off the trace is simply drawn in full.
+ * - Phones (below 40rem): the constellation runs down a band at the left edge, bleeding into the
+ *   gutter, and every stop's text sits in one column beside it.
+ * - From 40rem: stops alternate either side of the centre, on a longer step until 62.5rem.
+ *
+ * Before the canvas is live (no JS, or not loaded yet) each stop shows a static node square
+ * instead, and every stop is visible. With motion off the trace is simply drawn in full.
  */
 import { site } from '../data/site';
 import { pageStyle } from '../lib/page-style';
-import { timelineHeight, timelineX, timelineY } from '../lib/timeline';
+import {
+  TIMELINE_FOOT_MID,
+  TIMELINE_STEP_MID,
+  timelineBandX,
+  timelineHeight,
+  timelineX,
+  timelineY,
+} from '../lib/timeline';
 import MotionLayer from './MotionLayer.astro';
 
 interface Props {
   /** Heading level of each stop's title: 3 inside the home page's section, 2 on /about/. */
   level?: 2 | 3;
+  /** The home page's phone copy (HomeMobilePanels), beside the section it stands in for. */
+  phone?: boolean;
   class?: string;
 }
 
-const { level = 3, class: className } = Astro.props;
+const { level = 3, phone = false, class: className } = Astro.props;
 const Title = level === 2 ? 'h2' : 'h3';
 const stops = site.timeline;
-const listStyle = pageStyle(Astro.locals, { '--tl-h': `${timelineHeight(stops.length)}px` });
+const listStyle = pageStyle(Astro.locals, {
+  '--tl-h': `${timelineHeight(stops.length)}px`,
+  '--tl-h-mid': `${timelineHeight(stops.length, TIMELINE_STEP_MID, TIMELINE_FOOT_MID)}px`,
+});
 const stopStyle = (i: number) =>
-  pageStyle(Astro.locals, { '--tl-x': `${timelineX(i)}%`, '--tl-y': `${timelineY(i)}px` });
+  pageStyle(Astro.locals, {
+    '--tl-x': `${timelineX(i)}%`,
+    '--tl-band-x': `${timelineBandX(i)}`,
+    '--tl-y': `${timelineY(i)}px`,
+    '--tl-y-mid': `${timelineY(i, TIMELINE_STEP_MID)}px`,
+  });
 ---
 
-<div class:list={['timeline', className]} data-timeline>
+<div
+  class:list={['timeline', className]}
+  data-timeline={phone ? undefined : ''}
+  data-timeline-phone={phone ? '' : undefined}
+>
   <canvas class="timeline__canvas" aria-hidden="true"></canvas>
   <ol class="timeline__list" role="list" data-style={listStyle}>
     {stops.map(({ when, title, text, now }, i) => (
@@ -50,39 +71,43 @@ const stopStyle = (i: number) =>
 
 <style>
   .timeline {
+    /* Phones: the constellation's band, from the container's edge to the text. */
+    --tl-band: clamp(4.75rem, 27%, 8.5rem);
+
     position: relative;
   }
 
+  /* The canvas reaches into the page's gutters, so the field runs off the screen's edge. */
   .timeline__canvas {
-    display: none;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(-1 * var(--gutter));
+    inline-size: calc(100% + 2 * var(--gutter));
+    block-size: 100%;
+    pointer-events: none;
   }
 
   .timeline__list {
+    position: relative;
     padding: 0;
     list-style: none;
   }
 
-  /* ── Narrow: marker · rail · stop ── */
   .timeline__stop {
-    display: grid;
-    grid-template-columns: var(--tl-when-col, 4.2rem) 1rem minmax(0, 1fr);
-    grid-template-areas:
-      'when mark title'
-      '.    mark text';
-    column-gap: 1.125rem;
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-inline-start: var(--tl-band);
+    padding-block-end: var(--space-l);
   }
 
-  @media (width >= 48rem) {
-    .timeline__stop {
-      --tl-when-col: var(--readout-rail, 9rem);
-
-      column-gap: var(--space-m);
-    }
+  .timeline__stop:last-child {
+    padding-block-end: var(--space-m);
   }
 
   .timeline__when {
-    grid-area: when;
-    padding-block-start: 0.25rem;
+    line-height: 21px;
   }
 
   .timeline__stop[data-now] .timeline__when {
@@ -90,82 +115,10 @@ const stopStyle = (i: number) =>
     font-weight: 600;
   }
 
-  .timeline__mark {
-    position: relative;
-    grid-area: mark;
-  }
-
-  /* The rail: from this stop's square down to the next one (the first starts at its square). */
-  .timeline__mark::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 50%;
-    inline-size: 1px;
-    background-color: var(--line);
-  }
-
-  .timeline__stop:first-child .timeline__mark::before {
-    inset-block-start: 0.875rem;
-  }
-
-  .timeline__stop:last-child .timeline__mark::before {
-    inset-block-end: auto;
-    block-size: 0.625rem;
-  }
-
-  /* The node: a hollow square; the current stop is a solid accent bar. */
-  .timeline__mark::after {
-    content: '';
-    position: absolute;
-    inset-block-start: 9px;
-    inset-inline-start: 50%;
-    inline-size: 9px;
-    block-size: 9px;
-    translate: -50% 0;
-    border: 1px solid var(--line-ui);
-    background-color: var(--bg);
-  }
-
-  .timeline__stop[data-now] .timeline__mark::after {
-    inset-block-start: 6px;
-    block-size: 16px;
-    border: 0;
-    background-color: var(--accent);
-  }
-
-  /* Narrow phones: the date moves above the title (as the Experience log's does), so the title
-     and text get the full width beside the rail instead of a ~170px column. The node moves up
-     level with the date. */
-  @media (width < 30rem) {
-    .timeline__stop {
-      grid-template-columns: 1rem minmax(0, 1fr);
-      grid-template-areas:
-        'mark when'
-        'mark title'
-        'mark text';
-      column-gap: var(--space-s);
-    }
-
-    .timeline__when {
-      padding-block-start: 0;
-    }
-
-    .timeline__title {
-      margin-block-start: var(--space-3xs);
-    }
-
-    .timeline__mark::after {
-      inset-block-start: 4px;
-    }
-
-    .timeline__stop[data-now] .timeline__mark::after {
-      inset-block-start: 1px;
-    }
-  }
-
   .timeline__title {
-    grid-area: title;
+    --k: 1;
+
+    margin-block-start: 0.125rem;
     font-size: var(--step-1);
     font-weight: 500;
     line-height: 1.4;
@@ -173,41 +126,62 @@ const stopStyle = (i: number) =>
   }
 
   .timeline__text {
-    grid-area: text;
-    max-inline-size: calc(56 * var(--ch));
+    --k: 2;
+
+    max-inline-size: calc(40 * var(--ch));
     margin-block-start: 0.375rem;
-    padding-block-end: 2.125rem;
     color: var(--text-muted);
     text-wrap: pretty;
   }
 
-  .timeline__stop:last-child .timeline__text {
-    padding-block-end: 0;
+  /* The node point, level with the stop's date: a zero-size box the canvas measures, showing a
+     hollow square (the current stop: a solid accent bar) until the canvas takes over. */
+  .timeline__mark {
+    position: absolute;
+    inset-block-start: 10.5px;
+    inset-inline-start: calc(0.5rem + var(--tl-band-x) * (var(--tl-band) - 1.75rem));
+    inline-size: 0;
+    block-size: 0;
   }
 
-  /* ── Wide: the constellation ── */
-  @media (width >= 62.5rem) {
+  .timeline__mark::after {
+    content: '';
+    position: absolute;
+    inline-size: 9px;
+    block-size: 9px;
+    translate: -50% -50%;
+    border: 1px solid var(--line-ui);
+    background-color: var(--bg);
+  }
+
+  .timeline__stop[data-now] .timeline__mark::after {
+    block-size: 16px;
+    border: 0;
+    background-color: var(--accent);
+  }
+
+  .timeline[data-live] .timeline__mark {
+    visibility: hidden;
+  }
+
+  /* ── From 40rem: two sides ── */
+  @media (width >= 40rem) {
     .timeline__canvas {
-      display: block;
-      position: absolute;
-      inset: 0;
+      inset-inline-start: 0;
       inline-size: 100%;
-      block-size: 100%;
-      pointer-events: none;
     }
 
     .timeline__list {
-      position: relative;
-      block-size: var(--tl-h);
+      block-size: var(--tl-h-mid);
     }
 
     /* A stop's block starts 35px above its node, so the node lands level with its title. Left
        stops end 30px short of their node and right-align; right stops start 30px past it. */
-    .timeline__stop {
-      display: flex;
+    .timeline__stop,
+    .timeline__stop:last-child {
       position: absolute;
-      inset-block-start: calc(var(--tl-y) - 35px);
-      flex-direction: column;
+      inset-block-start: calc(var(--tl-y-mid) - 35px);
+      padding: 0;
     }
 
     .timeline__stop:nth-child(odd) {
@@ -218,12 +192,6 @@ const stopStyle = (i: number) =>
 
     .timeline__stop:nth-child(even) {
       inset-inline: calc(var(--tl-x) + 30px) 0;
-      align-items: flex-start;
-    }
-
-    .timeline__when {
-      padding: 0;
-      line-height: 21px;
     }
 
     .timeline__title {
@@ -231,18 +199,10 @@ const stopStyle = (i: number) =>
       line-height: 28px;
     }
 
-    .timeline__text {
-      max-inline-size: calc(40 * var(--ch));
-      padding: 0;
-    }
-
-    /* The static node, until the canvas takes over: the rail is gone, the square sits on the
-       stop's node point (35px down, 30px beyond the text edge). The canvas measures these. */
+    /* 35px down, 30px beyond the text edge. */
     .timeline__mark {
-      position: absolute;
       inset-block-start: 35px;
-      inline-size: 0;
-      block-size: 0;
+      inset-inline-start: auto;
     }
 
     .timeline__stop:nth-child(odd) .timeline__mark {
@@ -252,51 +212,39 @@ const stopStyle = (i: number) =>
     .timeline__stop:nth-child(even) .timeline__mark {
       inset-inline-start: -30px;
     }
+  }
 
-    .timeline__mark::before {
-      display: none;
+  @media (width >= 62.5rem) {
+    .timeline__list {
+      block-size: var(--tl-h);
     }
 
-    .timeline__mark::after,
-    .timeline__stop[data-now] .timeline__mark::after {
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      translate: -50% -50%;
+    .timeline__stop,
+    .timeline__stop:last-child {
+      inset-block-start: calc(var(--tl-y) - 35px);
     }
+  }
 
-    .timeline[data-live] .timeline__mark {
-      visibility: hidden;
-    }
+  /* Arrival (about-timeline.ts sets `data-tl="off"` on stops the trace hasn't reached): each
+     line fades and rises a beat after the one above; leaving is quicker, bottom line first.
+     `data-arming` holds the first hide still, so nothing on screen blinks. No `filter` here:
+     transitioning one on these lines (a blur, or even `opacity()`) hangs or crashes Linux
+     WebKit's compositor (GNOME Web, and the CI WebKit the e2e suite runs on). */
+  .timeline[data-live] .timeline__stop > :not(.timeline__mark) {
+    transition:
+      opacity 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k, 0) * 70ms),
+      translate 620ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k, 0) * 70ms);
+  }
 
-    /* Arrival (about-timeline.ts sets `data-tl="off"` on stops the trace hasn't reached): each
-       line fades and rises a beat after the one above; leaving is quicker, bottom line first.
-       `data-arming` holds the first hide still, so nothing on screen blinks. No `filter` here:
-       transitioning one on these lines (a blur, or even `opacity()`) hangs or crashes Linux
-       WebKit's compositor (GNOME Web, and the CI WebKit the e2e suite runs on). */
-    .timeline[data-live] .timeline__stop > :not(.timeline__mark) {
-      transition:
-        opacity 520ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k, 0) * 70ms),
-        translate 620ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--k, 0) * 70ms);
-    }
+  .timeline[data-live] .timeline__stop[data-tl='off'] > :not(.timeline__mark) {
+    opacity: 0;
+    translate: 0 8px;
+    transition:
+      opacity 240ms cubic-bezier(0.4, 0, 1, 1) calc((2 - var(--k, 0)) * 30ms),
+      translate 280ms cubic-bezier(0.4, 0, 1, 1) calc((2 - var(--k, 0)) * 30ms);
+  }
 
-    .timeline[data-live] .timeline__stop[data-tl='off'] > :not(.timeline__mark) {
-      opacity: 0;
-      translate: 0 8px;
-      transition:
-        opacity 240ms cubic-bezier(0.4, 0, 1, 1) calc((2 - var(--k, 0)) * 30ms),
-        translate 280ms cubic-bezier(0.4, 0, 1, 1) calc((2 - var(--k, 0)) * 30ms);
-    }
-
-    .timeline[data-arming] .timeline__stop > * {
-      transition: none !important;
-    }
-
-    .timeline__title {
-      --k: 1;
-    }
-
-    .timeline__text {
-      --k: 2;
-    }
+  .timeline[data-arming] .timeline__stop > * {
+    transition: none !important;
   }
 </style>

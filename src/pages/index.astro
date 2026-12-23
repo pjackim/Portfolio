@@ -68,10 +68,7 @@ const featured = await getFeatured();
 </BaseLayout>
 
 <style>
-  /* --readout-rail: the About timeline's marker column, so the lower half of the page reads
-     down one text edge while headings, rules and grids keep the container edge. */
   .home-section {
-    --readout-rail: 9rem;
     padding-block-start: var(--space-section);
     /* In-page jumps (#work, #about, #contact) land just above the heading, not on the
        section's top padding (html's scroll-padding already clears the sticky header). */

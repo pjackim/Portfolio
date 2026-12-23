@@ -6,8 +6,10 @@
 import { createTimeline } from './about-timeline';
 import { wireCapabilities } from './capabilities';
 
-const timeline = document.querySelector<HTMLElement>('[data-timeline]');
-if (timeline) createTimeline(timeline);
+// The home page has two: its section's, and the phone panels' (only one is ever laid out).
+document
+  .querySelectorAll<HTMLElement>('[data-timeline], [data-timeline-phone]')
+  .forEach(createTimeline);
 
 const capabilities = document.querySelector<HTMLElement>('[data-caps]');
 if (capabilities) wireCapabilities(capabilities);

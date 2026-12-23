@@ -4,6 +4,7 @@ import {
   TIMELINE_FOOT,
   TIMELINE_STEP,
   TIMELINE_TOP,
+  timelineBandX,
   timelineHeight,
   timelineX,
   timelineY,
@@ -27,6 +28,19 @@ describe('timeline geometry', () => {
   it('steps each stop down by a fixed amount', () => {
     assert.equal(timelineY(0), TIMELINE_TOP);
     assert.equal(timelineY(3) - timelineY(2), TIMELINE_STEP);
+  });
+
+  it('keeps the phone band to the same zig-zag, inside the band', () => {
+    for (let i = 0; i < 40; i += 1) {
+      const x = timelineBandX(i);
+      if (i % 2) assert.ok(x > 0.8 && x <= 1, `stop ${i} at ${x}`);
+      else assert.ok(x >= 0 && x < 0.2, `stop ${i} at ${x}`);
+    }
+  });
+
+  it('takes a longer step and foot for narrower columns', () => {
+    assert.equal(timelineY(3, 124) - timelineY(2, 124), 124);
+    assert.equal(timelineHeight(3, 124, 190), timelineY(2, 124) + 190);
   });
 
   it('leaves the foot below the last stop', () => {

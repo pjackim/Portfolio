@@ -6,7 +6,7 @@
  *   is no standalone contact page). Capabilities and the résumé live in the About panel and the
  *   sticky CTA bar instead of the header.
  * - Home: the hero's full-height chapter opener, then the same four sections as scroll-snap
- *   panels (About's horizontal timeline strip, Experience's shared git log, Selected work's
+ *   panels (About's signal trace, tests/signal-trace.spec.ts, Experience's shared git log, Selected work's
  *   reel cards, Contact's rows) — a sticky "Get in touch" bar opens the contact sheet, a modal
  *   with every channel that Escape closes.
  * - /experience/: the git log keeps its graph, the date moves into each row, and tapping
@@ -105,6 +105,31 @@ test('experience: the graph stays, and a tap anywhere on a milestone folds its s
   await page.mouse.click(title.x + 4, title.y + title.height / 2);
   await expect(commit.locator('button.commit__toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(chip).toBeHidden();
+});
+
+test('experience: tabbing through the family chips keeps the focused one whole on screen', async ({
+  page,
+}) => {
+  await gotoRel(page, 'experience/');
+  await expect(page.locator('[data-git-log][data-ready]')).toBeAttached();
+  const chips = page.locator('[data-git-log] button[data-grep]');
+  const count = await chips.count();
+  const whole = (i: number) =>
+    chips.nth(i).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el === document.activeElement && box.left >= 0 && box.right <= innerWidth;
+    });
+  await chips.first().focus();
+  // WebKit on a Mac tabs to buttons with Alt+Tab.
+  const tab = test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab';
+  for (let i = 1; i < count; i++) {
+    await page.keyboard.press(tab);
+    await expect.poll(() => whole(i)).toBe(true);
+  }
+  for (let i = count - 2; i >= 0; i--) {
+    await page.keyboard.press(tab.replace('Tab', 'Shift+Tab'));
+    await expect.poll(() => whole(i)).toBe(true);
+  }
 });
 
 test('work: a lead card, and rows with 64px thumbnails', async ({ page }) => {
