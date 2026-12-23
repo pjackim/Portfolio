@@ -171,16 +171,22 @@ test.describe('/work/ filter', () => {
     await chip(page, 'data-ml').click();
     await expect(page).toHaveURL(/\/work\/\?capability=data-ml$/);
     // Held back: the reload is painted filtered by CSS alone (the bootstrap's attribute).
+    const script = Promise.withResolvers<void>();
     await page.route('**/_astro/MotionLayer*.js', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      await script.promise;
       await route.continue();
     });
     await page.reload({ waitUntil: 'commit' });
     // The whole document is parsed; the module (and DOMContentLoaded) is still waiting.
     await page.locator('footer').waitFor({ state: 'attached' });
     await expect(page.locator(`${BAR}[data-ready]`)).toHaveCount(0);
+    // Nothing is painted until the stylesheets arrive, and the rows aren't hidden before then.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].every((l) => l.sheet),
+    );
     // (Rows only: a showcase's empty note is the script's.)
     expect((await shown(page)).rows).toEqual((await expected(page, 'data-ml')).rows);
+    script.resolve();
     await filterReady(page);
     await expect(chip(page, 'data-ml')).toHaveAttribute('aria-pressed', 'true');
     await expect(chip(page, '')).toHaveAttribute('aria-pressed', 'false');
