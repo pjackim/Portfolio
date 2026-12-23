@@ -50,7 +50,7 @@ here that is not built from the shared parts: it is a supplied illustration, use
 
 | Pattern                             | One line                                                        | Lives in                |
 | ----------------------------------- | --------------------------------------------------------------- | ----------------------- |
-| [Signal trace](#signal-trace)       | An orange pulse hops a path through the graph and locks a node. | Hero backdrop           |
+| [Signal trace](#signal-trace)       | An orange pulse hops a path through the graph and locks a node. | Hero backdrop, stage    |
 | [Decrypt](#decrypt)                 | Text resolves out of cycling glyphs, or briefly glitches.       | Hero eyebrow, headings  |
 | [Lock-on reticle](#lock-on-reticle) | Corner brackets snap onto a target in two beats.                | Project cards, lightbox |
 | [Cursor block](#cursor-block)       | The accent block as a mark: the caret and the signal square.    | Hero, error screens     |
@@ -77,14 +77,20 @@ Also called the attack-path trace.
   4. Each host flashes as the pulse reaches it.
   5. On arrival the whole chain glows, and corner brackets close in on the target.
   6. Chain, target and brackets fade out together. The field is calm until the next trace.
-- **Values:** first trace at 1.4 s, then every 3.5–6 s; at most 2 at once; pulse 600 px/s;
+- **Values:** first trace at 1.4 s, then every 3.5–6 s; at most 2 at once, plus one the visitor
+  sends; pulse 600 px/s;
   tail 110 px; host flash 650 ms; glow and fade 800 ms (quadratic); brackets close from about
   13 px to 7 px half-size over 200 ms, ease-out.
 - **Companion (pointer as node):** the pointer links to hosts within 180 px in accent, and
   they lean up to 16% of the distance toward it. Same graph, same colour, driven by the visitor.
+  A click or a tap sends a trace from that spot. A finger also gets a 30 px reticle around it, and
+  its links hold for 900 ms after it lifts. It never blocks a scroll: listeners are passive.
+- **Placement:** beside the text on wide screens and phones on their side. On phones and tall
+  tablets, where the text fills the column, it has a full-bleed stage of its own that takes the
+  height the text leaves of the first screen.
 - **Rules:** accent only on the trace, never on the resting graph. The graph is the site's one
-  atmospheric background; don't add a second one. With motion off, show one still frame with no
-  pulses.
+  atmospheric background; don't add a second one. With motion off, show one still frame: the
+  graph and one finished trace (path and locked target), no pulse.
 - **Source:** `src/scripts/hero-graph.ts`.
 
 ## Decrypt
