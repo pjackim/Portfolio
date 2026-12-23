@@ -143,10 +143,13 @@ test('capabilities: on a phone the chosen panel starts on the first screen', asy
   await expect(page.locator('.caps__group').nth(3)).toBeVisible();
   const panel = (await page.locator('.caps__panel').boundingBox())!;
   expect(panel.y).toBeLessThan(667 * 0.75);
-  const key = (await tab.boundingBox())!;
-  const bar = (await page.locator('.caps__bar').boundingBox())!;
-  expect(Math.abs(bar.x - key.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(bar.y - key.y)).toBeLessThanOrEqual(1);
+  // The accent bar slides there, so wait for it to land on the chosen key.
+  await expect(async () => {
+    const key = (await tab.boundingBox())!;
+    const bar = (await page.locator('.caps__bar').boundingBox())!;
+    expect(Math.abs(bar.x - key.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.y - key.y)).toBeLessThanOrEqual(1);
+  }).toPass({ timeout: 5000 });
 });
 
 test('project facts: Year and Links share a row, and no line starts with a separator', async ({
