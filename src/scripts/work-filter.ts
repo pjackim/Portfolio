@@ -98,6 +98,13 @@ function wire(bar: HTMLElement, list: HTMLElement): void {
     announce(id);
   });
 
+  // Tabbing to a chip that is partly in the rail: browsers count it as in view and don't scroll.
+  // Keyboard focus only, so the rail never moves under a pointer pressing a chip.
+  bar.addEventListener('focusin', (event) => {
+    const chip = (event.target as Element).closest<HTMLElement>('button[data-capability]');
+    if (chip?.matches(':focus-visible')) bringIntoView(chip);
+  });
+
   // The URL is the truth: what the bootstrap applied from it (or, had it given up waiting for
   // this script, re-applied now). An unknown value is ignored — and dropped from the URL.
   const requested = new URLSearchParams(location.search).get(PARAM);
