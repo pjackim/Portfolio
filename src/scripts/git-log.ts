@@ -7,6 +7,7 @@
  * - A chip `--grep`s a family: its milestones open, its lane lights, the rest dims, and the
  *   command line and note say so. "all" clears the pick and leaves open what's open.
  * - A milestone's toggle (the whole row) opens or folds it, whatever is picked.
+ * - On phones the chips are a sideways-scrolling row: the focused or picked one is kept whole in it.
  * - Hovering a skill (fine pointer) previews its family the same way, without picking it; the
  *   command line and the note stay on the pick.
  *
@@ -82,12 +83,29 @@ function wire(root: HTMLElement): void {
     }
   };
 
+  /** A half-shown chip counts as visible to the browser, which then leaves it half off the screen. */
+  const bringIntoView = (chip: HTMLElement) => {
+    const row = chip.parentElement;
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const box = chip.getBoundingClientRect();
+    const view = row.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(row).paddingInlineStart) || 0;
+    if (box.left < view.left + pad) row.scrollLeft -= view.left + pad - box.left;
+    else if (box.right > view.right - pad) row.scrollLeft += box.right - (view.right - pad);
+  };
+  // Keyboard focus only: moving the row under a finger would make its tap miss.
+  root.addEventListener('focusin', (event) => {
+    const chip = (event.target as Element).closest<HTMLElement>('button[data-grep]');
+    if (chip?.matches(':focus-visible')) bringIntoView(chip);
+  });
+
   root.addEventListener('click', (event) => {
     const target = event.target as Element;
     const chip = target.closest<HTMLButtonElement>('button[data-grep]');
     if (chip) {
       picked = chip.dataset.grep || null;
       preview = null;
+      bringIntoView(chip);
       if (picked) {
         open.clear();
         for (const li of commits) if (has(li, picked)) open.add(li.dataset.commit ?? '');
