@@ -14,7 +14,8 @@
  *   across a reload — and a navigation made after switching it off has no cross-document view
  *   transition; revealing it never shifts the layout (tablet widths, either motion state).
  * - Phones (under 40rem, Portfolio.dc.html "1c Summary first"): the hero is the summary alone,
- *   with no graph, focus line, readouts or hero chip; the footer chip is the motion control.
+ *   with the graph on its own stage (tests/hero-graph.spec.ts) and no readouts or hero chip; the
+ *   footer chip is the motion control.
  *   The instrument tests above run on a wide viewport on every project so the phone engines
  *   still cover them.
  * Runs on every project (desktop Chromium, Pixel 7, iPhone 15 / WebKit).
@@ -38,7 +39,7 @@ const GRAPH = 'canvas[data-hero-graph]';
 const FOCUS_LINE = '[data-focus-line]';
 const TOGGLE = '.hero [data-motion-toggle]';
 const FOCUS_TEXT = 'reverse engineering · machine learning · embedded systems';
-/** Where the hero shows its instruments (all of them hide under 40rem). */
+/** Where the hero shows all its instruments (the readouts and chip hide under 40rem). */
 const WIDE = { width: 1280, height: 800 };
 /** Every built project page is a project. */
 const PROJECT_COUNT = ROUTES.filter((route) => /^work\/[^/]+\/$/.test(route)).length;
@@ -552,10 +553,11 @@ test.describe('phones', () => {
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('.hero__lede')).toBeVisible();
     // The focus line and actions are part of the phone hero too (Portfolio.dc.html `data-mhero`);
-    // only the graph, readouts and status strip are the wider layouts'.
+    // only the readouts and status strip are the wider layouts'.
     await expect(page.locator(FOCUS_LINE)).toBeVisible();
     await expect(page.locator('.hero__actions')).toBeVisible();
-    for (const hidden of [GRAPH, '[data-readouts]', TOGGLE, '.hero .status-strip']) {
+    await expect(page.locator(GRAPH)).toBeVisible();
+    for (const hidden of ['[data-readouts]', TOGGLE, '.hero .status-strip']) {
       await expect(page.locator(hidden), hidden).toBeHidden();
     }
     const chip = page.locator('footer [data-motion-toggle]');
