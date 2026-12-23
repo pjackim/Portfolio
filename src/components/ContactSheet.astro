@@ -7,8 +7,9 @@
  *
  * Opened declaratively: those buttons carry `commandfor="contact-sheet" command="show-modal"`
  * (invoker commands), and `closedby="any"` lets a tap outside or Escape close it. The inline
- * script below covers browsers without either, and the copy button. The photo is lazy, so a
- * sheet that never opens never loads it.
+ * script below covers browsers without either, the copy button, and a swipe down on the grip or
+ * the head, which closes it. The page behind doesn't scroll while it's open. The photo is lazy,
+ * so a sheet that never opens never loads it.
  */
 import { Picture } from 'astro:assets';
 import portrait from '../assets/profile/parker-jackim.webp';
@@ -20,8 +21,8 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
 ---
 
 <dialog id="contact-sheet" class="sheet" aria-labelledby="contact-sheet-title" closedby="any">
-  <div class="sheet__grip" aria-hidden="true"></div>
-  <div class="sheet__head">
+  <div class="sheet__grip" data-sheet-drag aria-hidden="true"></div>
+  <div class="sheet__head" data-sheet-drag>
     <span class="sheet__who">
       <Picture
         src={portrait}
@@ -114,6 +115,35 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         if (event.target === sheet) sheet.close();
       });
     }
+    // Swipe down on the grip or the head: the sheet follows the finger, and closes past a third
+    // of its height or on a quick flick; short of that it settles back. Its own CSS transition
+    // carries it from wherever it was let go.
+    let drag: { id: number; y: number; at: number } | null = null;
+    const release = (event: PointerEvent, cancelled: boolean) => {
+      if (event.pointerId !== drag?.id) return;
+      const by = event.clientY - drag.y;
+      const speed = by / Math.max(1, event.timeStamp - drag.at);
+      drag = null;
+      sheet.style.removeProperty('transition');
+      sheet.getBoundingClientRect();
+      sheet.style.removeProperty('translate');
+      if (!cancelled && (by > sheet.offsetHeight / 3 || (by > 24 && speed > 0.5))) sheet.close();
+    };
+    for (const handle of sheet.querySelectorAll<HTMLElement>('[data-sheet-drag]')) {
+      handle.addEventListener('pointerdown', (event) => {
+        if (event.pointerType !== 'touch' || drag) return;
+        if ((event.target as Element).closest('button')) return;
+        drag = { id: event.pointerId, y: event.clientY, at: event.timeStamp };
+        handle.setPointerCapture(event.pointerId);
+      });
+      handle.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== drag?.id) return;
+        sheet.style.transition = 'none';
+        sheet.style.translate = `0 ${Math.max(0, event.clientY - drag.y)}px`;
+      });
+      handle.addEventListener('pointerup', (event) => release(event, false));
+      handle.addEventListener('pointercancel', (event) => release(event, true));
+    }
     // The label shows the result; the status region beside the button announces it (WCAG 4.1.3)
     // and empties again with the label, which isn't read out.
     const copy = sheet.querySelector<HTMLButtonElement>('[data-copy]');
@@ -145,6 +175,7 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
     margin: auto auto 0;
     padding: 0.625rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom));
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 0;
     border-block-start: var(--rule-ui);
     border-radius: 1.375rem 1.375rem 0 0;
@@ -157,12 +188,30 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
     background-color: rgb(0 0 0 / 0.55);
   }
 
+  /* The page behind stays put while the sheet is open. */
+  :global(:root:has(#contact-sheet[open])) {
+    overflow: hidden;
+  }
+
+  /* The swipe-down handles: a drag here moves the sheet, not the page. */
+  [data-sheet-drag] {
+    touch-action: none;
+  }
+
   .sheet__grip {
+    position: relative;
     inline-size: 2.5rem;
     block-size: 5px;
     margin-inline: auto;
     border-radius: 3px;
     background-color: var(--line-ui);
+  }
+
+  /* A finger-sized area around the grip. */
+  .sheet__grip::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem -4rem -1.125rem;
   }
 
   .sheet__head {
@@ -261,6 +310,13 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* 320px: the whole address fits beside the copy button. */
+  @media (width < 22.5rem) {
+    .sheet__value {
+      font-size: 0.9375rem;
+    }
   }
 
   .sheet :global(.sheet__icon) {
