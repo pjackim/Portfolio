@@ -70,11 +70,13 @@ const plural = (n: number) => `${n} ${n === 1 ? 'skill' : 'skills'}`;
       <span>
         <span class="git-log__key git-log__key--fill"></span>skill
       </span>
-      <span>
-        <span class="git-log__key"></span>
-        <span class="git-log__key git-log__key--dash"></span>
-        learning, not merged yet
-      </span>
+      {tips.length > 0 && (
+        <span>
+          <span class="git-log__key" />
+          <span class="git-log__key git-log__key--dash" />
+          learning, not merged yet
+        </span>
+      )}
     </p>
   </div>
 

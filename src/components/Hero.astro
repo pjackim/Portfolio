@@ -30,8 +30,7 @@ const eyebrow = site.eyebrow.split(' · ');
 const cut = site.lede.indexOf('. ') + 1;
 const [ledeFirst, ledeRest] =
   cut > 0 ? [site.lede.slice(0, cut), site.lede.slice(cut)] : [site.lede, ''];
-const focus = FOCUS_AREAS.map((area) => area.toLowerCase());
-const focusText = focus.join(' · ');
+const focusText = FOCUS_AREAS.join(' · ');
 
 const [projects, featured] = await Promise.all([getProjects(), getFeatured()]);
 const readouts = [
@@ -69,7 +68,7 @@ const readouts = [
       <span class="hero__lede-rest">{ledeRest}</span>
     </p>
     <p class="hero__focus" data-focus-line>
-      <span class="visually-hidden">Focus: {focus.join(', ')}</span>
+      <span class="visually-hidden">Focus: {FOCUS_AREAS.join(', ')}</span>
       <span class="hero__focus-stack" aria-hidden="true">
         <span class="hero__focus-static" data-focus-static>
           <span class="hero__focus-key">Focus ›</span>

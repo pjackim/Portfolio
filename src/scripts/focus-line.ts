@@ -1,11 +1,11 @@
 /**
- * Typed focus line (interactions spec §2): `FOCUS › reverse engineering▍` types each focus area
+ * Typed focus line (interactions spec §2): `FOCUS › AI researcher▍` types each focus area
  * in turn, holding on each, and settles on the full line; then the caret stops.
  *
  * Timing: 40 ms a character with a 1.1 s hold between areas. The areas are appended (" · …")
- * rather than typed, deleted and retyped: with deletes the sequence runs ~6.2 s, and WCAG 2.2.2
+ * rather than typed, deleted and retyped: with deletes the sequence runs past 5 s, and WCAG 2.2.2
  * (spec §0.2) caps unpausable movement at 5 s. Appending lands on the exact final line in
- * ~4.5 s, plus a short caret tail — under 5 s in total.
+ * ~4.2 s, plus a short caret tail — under 5 s in total.
  *
  * Markup contract (Hero.astro): the line holds a visually hidden twin with the real text, and
  * an `aria-hidden` stack of two layers in one grid cell: the static line (the final text; it
