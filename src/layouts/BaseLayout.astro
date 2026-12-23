@@ -17,6 +17,7 @@ import Seo from '../components/Seo.astro';
 import ContactSheet from '../components/ContactSheet.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import { UPDATE_IN_PROGRESS } from '../data/site';
 import { cspHash } from '../lib/csp';
 import { NET_BOOTSTRAP } from '../lib/net-bootstrap';
 import { takePageStyle } from '../lib/page-style';
@@ -93,7 +94,7 @@ if (pageCss) Astro.csp?.insertStyleHash(cspHash(pageCss));
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-update-banner={UPDATE_IN_PROGRESS ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

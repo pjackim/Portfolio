@@ -1,0 +1,33 @@
+---
+/**
+ * "Update in progress": a thin green strip across the top of every page while the site is being
+ * reworked. Asked for by the author (Dec 23, 2026), to look like the banner line on a government
+ * document. The likeness is the whole joke: never put a real marking in it.
+ *
+ * It sits inside the sticky header (SiteHeader.astro), so it stays on screen, and `--header-h`
+ * (tokens.css) includes its height, so everything that clears the header clears it too.
+ * On or off: `UPDATE_IN_PROGRESS` in src/data/site.ts.
+ */
+---
+
+<p class="update-banner">Update in progress</p>
+
+<style>
+  .update-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--banner-h);
+    overflow: hidden;
+    /* The same in both schemes; white on it is 5.5:1. */
+    background-color: #007a33;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    print-color-adjust: exact;
+  }
+</style>

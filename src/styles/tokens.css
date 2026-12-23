@@ -97,7 +97,11 @@
   --ch: 0.663em;
   --measure: calc(66 * var(--ch));
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
-  --header-h: 3.5rem;
+  /* --header-h is the whole sticky header, which everything that clears it follows: its row, and
+     the "Update in progress" strip above the row while that is on. */
+  --header-row-h: 3.5rem;
+  --banner-h: 0rem;
+  --header-h: calc(var(--banner-h) + var(--header-row-h));
 
   /* 1c. Radii & borders — nothing else is rounded; no elevation, tone + hairline only */
   --radius-xs: 2px;
@@ -111,6 +115,14 @@
   --dur-slow: 320ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The strip (UpdateBanner.astro). Screens too short to spare the room, such as a phone held
+   sideways, go without it. */
+@media (height >= 30rem) {
+  :root[data-update-banner] {
+    --banner-h: 1.25rem;
+  }
 }
 
 /* Large displays (1c). The fluid scale tops out at 1280px, so past it only the margins grew:

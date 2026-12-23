@@ -44,8 +44,7 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
         <span class="m-panel__rule" aria-hidden="true"></span>
       </div>
       <p class="m-panel__lede">
-        From graphic design to security research at{' '}
-        <span class="m-panel__accent">JHU APL</span>.
+        From graphic design to security research at <span class="m-panel__accent">JHU APL</span>.
       </p>
       <AboutTimeline class="m-panel__timeline" phone />
       <div class="m-rows">
@@ -218,7 +217,7 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
 
     :global(html:has(#mobile-home-panels)) :global([data-hero]) {
       scroll-snap-align: start;
-      scroll-margin-top: var(--header-h);
+      scroll-margin-top: var(--header-row-h);
     }
 
     /* The page's end is a resting place too. Without it WebKit (iOS Safari) finds the Contact
@@ -229,9 +228,10 @@ const githubHandle = new URL(site.github).pathname.replace(/^\/|\/$/g, '');
     }
   }
 
+  /* The row alone: html's scroll-padding already counts the strip above it. */
   .m-panel {
     scroll-snap-align: start;
-    scroll-margin-top: var(--header-h);
+    scroll-margin-top: var(--header-row-h);
     border-block-start: var(--hairline);
   }
 

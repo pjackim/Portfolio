@@ -16,10 +16,14 @@
  * Reduced motion throughout, so fills are discrete (0 or 1) and colour changes are instant.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { UPDATE_IN_PROGRESS } from '../src/data/site.ts';
 import { headerLogo } from './helpers/header.ts';
 import { gotoRel } from './helpers/routes.ts';
 
 test.use({ reducedMotion: 'reduce' });
+
+/** The "Update in progress" strip's height in px: 1.25rem while it's on (UpdateBanner.astro). */
+const STRIP = UPDATE_IN_PROGRESS ? 20 : 0;
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
@@ -222,6 +226,47 @@ const WIDE_PARTS = [
   '.site-header__end [data-theme-toggle]',
 ] as const;
 
+test.describe('update strip', () => {
+  test.skip(!UPDATE_IN_PROGRESS, 'The strip is off (src/data/site.ts).');
+
+  for (const colorScheme of ['dark', 'light'] as const) {
+    test(`across the top of the page, and it stays there (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      for (const route of ['', 'work/', 'work/trip-planner/']) {
+        await gotoRel(page, route);
+        const strip = page.locator('.update-banner');
+        await expect(strip).toHaveText('Update in progress');
+        await expect(strip).toHaveCSS('background-color', 'rgb(0, 122, 51)');
+        const width = await page.evaluate(() => document.body.getBoundingClientRect().width);
+        for (const y of [0, 600]) {
+          await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
+          const at = await box(strip);
+          expect(Math.abs(at.y), `${route} at ${y}`).toBeLessThan(1);
+          expect(at.height).toBe(STRIP);
+          expect(Math.abs(at.width - width)).toBeLessThan(1);
+        }
+      }
+    });
+  }
+
+  test('a jump link lands clear of it and the header', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoRel(page, '');
+    await page.locator('.phone-nav [data-nav-id="experience"]').click();
+    const header = await box(page.locator('.site-header'));
+    expect(header.height).toBe(56 + STRIP);
+    const gap = async () => (await box(page.locator('#experience-m'))).y - header.height;
+    await expect.poll(gap).toBeLessThanOrEqual(80);
+    expect(await gap()).toBeGreaterThanOrEqual(0);
+  });
+
+  test('a phone on its side goes without it', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await gotoRel(page, '');
+    expect((await box(page.locator('.site-header'))).height).toBe(56);
+  });
+});
+
 test.describe('header from 40rem', () => {
   test('header: one 56px row, the home link at the start and the end group at the end', async ({
     page,
@@ -229,16 +274,15 @@ test.describe('header from 40rem', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await gotoRel(page, '');
     const header = await box(page.locator('.site-header'));
-    expect(header.height).toBe(56);
-    expect(
-      await page.evaluate(() =>
-        getComputedStyle(document.documentElement).getPropertyValue('--header-h').trim(),
-      ),
-    ).toBe('3.5rem');
+    const row = await box(page.locator('.site-header__inner'));
+    expect(row.height).toBe(56);
+    // The update strip, while it's on, is the only thing in the header beside the row.
+    expect(header.height).toBe(56 + STRIP);
+    expect(row.y).toBe(header.y + STRIP);
     // Everything that clears the header follows it (html's scroll padding: header + 1rem).
     expect(
       await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingTop),
-    ).toBe('72px');
+    ).toBe(`${header.height + 16}px`);
 
     await expectOneRow(page, WIDE_PARTS);
     // The home link hugs the container's start edge, the end group its end edge.

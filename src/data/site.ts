@@ -89,6 +89,12 @@ const SCHOOL = 'Colorado State University'; // résumé (Education)
  */
 export const FOCUS_AREAS = ['AI researcher', 'harness engineer', 'offensive cyber'] as const;
 
+/**
+ * The green "Update in progress" strip on every page (UpdateBanner.astro). The author wants it up
+ * until the rework that began on Dec 23, 2026 is done; then set this to false.
+ */
+export const UPDATE_IN_PROGRESS: boolean = true;
+
 export const site: Site = {
   name: 'Parker Jackim',
   role: 'Cyber Security Researcher', // index.html:156
