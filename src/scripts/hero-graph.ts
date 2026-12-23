@@ -1,46 +1,58 @@
 /**
  * Hero attack-path graph (interactions spec §2) — successor to the 2021 site's constellation.
  *
- * Hosts drift slowly across the hero; any two closer than LINK px are joined by a hairline. The
- * pointer acts as one more node: it links to hosts within CURSOR_LINK px in the accent colour
- * and they lean slightly toward it. Every 3.5–6 s a signal trace picks an entry host, walks a
- * 3–6 hop chain along live edges, and an accent pulse runs it at 600 px/s; the path then glows,
- * the target gets a lock-on reticle, and both fade over GLOW_MS.
+ * Hosts drift slowly around evenly spread anchors, so the mesh never clumps or leaves holes; any
+ * two closer than the link distance are joined by a hairline. The pointer acts as one more node:
+ * it links to hosts within CURSOR_LINK px in the accent colour and they lean slightly toward it.
+ * Every 3.5–6 s a signal trace picks an entry host, walks a 3–6 hop chain along live edges, and
+ * an accent pulse runs it at 600 px/s; the path then glows, the target gets a lock-on reticle,
+ * and both fade over GLOW_MS. A click or a tap on the field sends one from that spot.
+ *
+ * Touch: a finger is the pointer, plus a reticle that locks on around it, and it lingers for
+ * TOUCH_HOLD_MS after the finger lifts so it can be seen. Every listener is passive and nothing
+ * sets touch-action, so a swipe that starts on the graph scrolls the page as it does anywhere.
  *
  * Budget: everything lives in preallocated typed arrays (no allocation per frame), neighbours
- * come from a uniform grid of LINK-sized cells, and edges are stroked as one path per alpha
+ * come from a uniform grid of link-sized cells, and edges are stroked as one path per alpha
  * bucket. The loop runs only while the hero is on screen, the tab is visible and motion is
- * allowed; otherwise the canvas holds one static frame (hosts and edges, no pulses) and no
- * frame is requested at all. Draws are paced to ~60 fps, and all motion is time-based.
+ * allowed; otherwise the canvas holds one static frame (hosts, edges and one finished trace: the
+ * path and its locked target, no pulse) and no frame is requested at all. Draws are paced to ~60 fps, and all motion is time-based.
  *
  * Colours come from the design tokens (--line-ui, --text-subtle, --accent), resolved through
  * the canvas's own computed `color`, and are re-read when the scheme changes. So is the resting
- * presence: on the dark ground the hairline grey sits so close to the background that edges and
- * hosts get a stronger hand than on the light one, so the structure reads in a still frame —
- * still well behind the text (the CSS mask keeps it off the h1).
+ * presence (PRESENCE), set so the structure reads in a still frame in either scheme. The CSS
+ * masks in Hero.astro, not low contrast, are what keep it off the text.
  */
 import { readTokenColors } from './canvas-colors';
 import { motionAllowed, onMotionChange } from './motion';
 
-const MIN_NODES = 24;
-/**
- * Ceiling for ultrawide heroes, not a density limit: at AREA_PER_NODE a 1440×700 hero wants ~72
- * hosts, so a lower cap (it was 70) made the graph thin out on anything larger. Neighbour search
- * is grid-based, so cost stays linear in this.
- */
+const MIN_NODES = 18;
+/** Ceiling for ultrawide heroes, not a density limit: neighbour search is grid-based. */
 const MAX_NODES = 260;
-/** CSS px² of hero per host. */
-const AREA_PER_NODE = 14_000;
-/** Hosts closer than this (CSS px) are joined. */
-const LINK = 140;
+/** CSS px² of visible field per host: AREA_PER_PX × the canvas width, within these bounds. */
+const AREA_PER_PX = 7.5;
+const AREA_MIN = 5200;
+const AREA_MAX = 9000;
+/** Hosts closer than this many times their mean spacing are joined. */
+const LINK_RATIO = 1.6;
+/** A host drifts within this share of the mean spacing around its anchor. */
+const DRIFT = 0.2;
+/** Candidates tried per host: the one farthest from the others wins, for an even spread. */
+const CANDIDATES = 24;
 const CURSOR_LINK = 180;
-/** Drift speed range: 0.05–0.15 px per 60 fps frame, as px/ms. */
+/** Peak drift speed range: 0.05–0.15 px per 60 fps frame, as px/ms. */
 const SPEED_MIN = 0.003;
 const SPEED_MAX = 0.009;
 /** At most this share of the pointer distance a host leans in (scaled by proximity). */
 const PULL = 0.16;
 const PULL_EASE_MS = 320;
 const CURSOR_EASE_MS = 240;
+/** Touch: how long the links outlast the finger, and what still counts as a tap. */
+const TOUCH_HOLD_MS = 900;
+const TAP_MS = 500;
+const TAP_SLOP = 10;
+/** Half-size of the reticle around a finger: wide enough to show beside a fingertip. */
+const TOUCH_RETICLE = 30;
 /** Pulse speed, px/ms (600 px/s), tail length (px) and tail slices. */
 const PULSE_SPEED = 0.6;
 const TAIL = 110;
@@ -51,25 +63,23 @@ const LOCK_MS = 200;
 const TRACE_GAP_MIN = 3500;
 const TRACE_GAP_MAX = 6000;
 const FIRST_TRACE_MS = 1400;
-const MAX_TRACES = 2;
+/** Trace slots: the field never starts more than two of its own; the third is the visitor's. */
+const MAX_TRACES = 3;
+const AMBIENT_TRACES = 2;
 const MIN_HOPS = 3;
 const MAX_HOPS = 6;
-/** Edge alpha: EDGE_NEAR at distance 0 → EDGE_FAR at FADE_FROM·LINK → 0 at LINK (before gain). */
+/** Edge alpha: EDGE_NEAR at distance 0 → EDGE_FAR at FADE_FROM·link → 0 at link (before gain). */
 const EDGE_NEAR = 0.45;
-const EDGE_FAR = 0.2;
+const EDGE_FAR = 0.28;
 const FADE_FROM = 0.82;
 const BUCKETS = 9;
 /**
- * Resting presence per scheme: edge alpha × gain, and host size (CSS px). Hosts are drawn
- * opaque: on the dark ground a 2.4 px host has ~1.6× the ink of the 2 px, 0.9-alpha host it
- * replaces; the light scheme, where the greys already stand off the ground, gets a smaller bump.
- * `cursor` is the pointer links' peak alpha: orange thinned over the dark ground reads as brown,
- * so the dark scheme strokes them stronger (0.5 composites to ~2.7:1 on the bg, the light
- * scheme's 0.38 to a pale peach).
+ * Resting presence per scheme: edge alpha × gain, and host size (CSS px, drawn opaque). `cursor`
+ * is the pointer links' peak alpha: orange thinned over the ground reads as brown or peach.
  */
 const PRESENCE = {
-  dark: { gain: 1.5, node: 2.4, cursor: 0.5 },
-  light: { gain: 1.15, node: 2, cursor: 0.38 },
+  dark: { gain: 1.85, node: 3.5, cursor: 0.7 },
+  light: { gain: 1.95, node: 3, cursor: 0.7 },
 } as const;
 const CURSOR_BUCKETS = 4;
 /** Share of hosts drawn as hollow "asset" squares rather than plain points. */
@@ -86,22 +96,13 @@ const FRAME_SLACK_MS = 2;
 const MAX_STEP_MS = 50;
 const RESIZE_DEBOUNCE_MS = 150;
 const MAX_DPR = 2;
-/**
- * Where hosts drift (the "field"): the part of the canvas the hero's CSS mask opens onto, so
- * none are simulated under the text column for nothing — right of WIDE_FIELD_LEFT × width on
- * wide screens. Below 60rem the canvas itself is only the top band of the hero (Hero.astro),
- * masked to the corner above and beside the eyebrow and the h1; there the field is the whole
- * band, so the hosts in view are no denser than on a wide screen's.
- */
-const NARROW = '(width < 60rem)';
-const WIDE_FIELD_LEFT = 0.3;
 
 const MAX_EDGES = (MAX_NODES * (MAX_NODES - 1)) / 2;
 const NONE = -1;
 
 interface Trace {
   active: boolean;
-  /** Host indices along the chain; `count` of them are used. */
+  /** Host indices along the chain (the first may be an origin slot); `count` are used. */
   path: Int16Array;
   count: number;
   /** Clock time the pulse left the entry host, and when it reached the target (−1: not yet). */
@@ -131,16 +132,19 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   const maybeCtx = canvas.getContext('2d', { alpha: true });
   if (!maybeCtx) return;
   const ctx: CanvasRenderingContext2D = maybeCtx;
+  const stage = surface.querySelector<HTMLElement>('[data-hero-stage]');
 
   // ── State (all preallocated) ─────────────────────────────────────────────
-  const px = new Float32Array(MAX_NODES); // base position (drifts)
-  const py = new Float32Array(MAX_NODES);
-  const vx = new Float32Array(MAX_NODES); // px/ms
-  const vy = new Float32Array(MAX_NODES);
+  const ax = new Float32Array(MAX_NODES); // anchor
+  const ay = new Float32Array(MAX_NODES);
+  const phase = new Float32Array(MAX_NODES * 2); // of the drift around it, per axis
+  const rate = new Float32Array(MAX_NODES * 2); // rad/ms
   const ox = new Float32Array(MAX_NODES); // lean toward the pointer (eased)
   const oy = new Float32Array(MAX_NODES);
-  const rx = new Float32Array(MAX_NODES); // rendered position = base + lean
-  const ry = new Float32Array(MAX_NODES);
+  // Rendered position = anchor + drift + lean; after the hosts, one origin slot per trace: the
+  // spot a visitor sent it from.
+  const rx = new Float32Array(MAX_NODES + MAX_TRACES);
+  const ry = new Float32Array(MAX_NODES + MAX_TRACES);
   const asset = new Uint8Array(MAX_NODES);
 
   const edgeA = new Int16Array(MAX_EDGES);
@@ -167,24 +171,30 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   const cursorBucket = new Uint8Array(MAX_NODES);
   let cursorCount = 0;
 
-  const traces: Trace[] = [];
-  for (let t = 0; t < MAX_TRACES; t++) {
-    traces.push({
-      active: false,
-      path: new Int16Array(MAX_HOPS + 1),
-      count: 0,
-      start: 0,
-      arrived: -1,
-      at: new Float32Array(MAX_HOPS + 1),
-      hit: new Float32Array(MAX_HOPS + 1),
-    });
-  }
+  const newTrace = (): Trace => ({
+    active: false,
+    path: new Int16Array(MAX_HOPS + 1),
+    count: 0,
+    start: 0,
+    arrived: -1,
+    at: new Float32Array(MAX_HOPS + 1),
+    hit: new Float32Array(MAX_HOPS + 1),
+  });
+  const traces: Trace[] = Array.from({ length: MAX_TRACES }, newTrace);
+  /** The finished trace the static frame holds; walked once per field. */
+  const still = newTrace();
 
   let count = 0;
   let w = 0; // canvas box, CSS px
   let h = 0;
-  let fx = 0; // the field the hosts drift in: [fx, w] × [0, h]
-  const narrow = matchMedia(NARROW);
+  let seededW = 1; // the box the hosts were last laid out for
+  let seededH = 1;
+  let link = 140; // hosts closer than this are joined
+  let drift = 30; // how far a host strays from its anchor
+  // The stage (Hero.astro) in canvas space; height 0 where the layout has none.
+  let stageTop = 0;
+  let stageHeight = 0;
+  let columnEnd = 0; // the text column's right edge
   let dpr = 1;
   let colors: Colors = { edge: '#686c72', node: '#8e9398', accent: '#f2893d' };
   let presence: (typeof PRESENCE)[keyof typeof PRESENCE] = PRESENCE.dark;
@@ -202,6 +212,9 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   let cursorAmt = 0; // 0..1, eased
   let cx = 0; // pointer in canvas space
   let cy = 0;
+  let touching = false; // the pointer is a finger (or one that just lifted)
+  let touchedAt = 0; // clock time it landed
+  let releaseAt = -1; // clock time a lifted finger's links let go
 
   // Scratch output of pointAt().
   let ptX = 0;
@@ -225,56 +238,123 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
     }
   }
 
-  function seed(i: number): void {
-    px[i] = fx + Math.random() * (w - fx);
-    py[i] = Math.random() * h;
-    const angle = Math.random() * Math.PI * 2;
-    const speed = rand(SPEED_MIN, SPEED_MAX);
-    vx[i] = Math.cos(angle) * speed;
-    vy[i] = Math.sin(angle) * speed;
-    ox[i] = 0;
-    oy[i] = 0;
-    rx[i] = px[i]!;
-    ry[i] = py[i]!;
-    asset[i] = Math.random() < ASSET_SHARE ? 1 : 0;
+  /**
+   * How far the CSS mask is open at a point, 0–1: a rough copy of the masks in Hero.astro, which
+   * change together with it. Hosts are only placed, and traces only start, where it shows.
+   */
+  function open(x: number, y: number): number {
+    if (stageHeight === 0) {
+      // Beside the text: an ellipse on the column's right edge, clear of the status strip.
+      const d = Math.hypot((columnEnd - x) / Math.min(608, w * 0.46), (y - h * 0.3) / (h * 0.75));
+      return clamp((0.96 - d) * 2, 0, 1) * clamp((h - 160 - y) / 96, 0, 1);
+    }
+    const inStage = clamp((y - stageTop + 24) / 48, 0, 1) * clamp((h - 10 - y) / 40, 0, 1);
+    // Phones: the canvas is the stage. Tablets: it also climbs the free corner beside the h1.
+    if (stageTop < 100) return inStage;
+    return Math.max(inStage, clamp(1.05 - Math.hypot((w - x) / (w * 0.46), y / 270), 0, 1));
   }
 
-  /** Sizes the backing store to the element; rescales existing hosts instead of reseeding. */
+  /** Spreads `n` hosts over the open part of the canvas (Mitchell's best candidate). */
+  function seed(n: number): void {
+    for (let i = 0; i < n; i++) {
+      let best = -1;
+      for (let c = 0; c < CANDIDATES; c++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        if (open(x, y) < 0.06) continue;
+        let near = Infinity;
+        for (let j = 0; j < i; j++) near = Math.min(near, (ax[j]! - x) ** 2 + (ay[j]! - y) ** 2);
+        if (near <= best) continue;
+        best = near;
+        ax[i] = x;
+        ay[i] = y;
+      }
+      // Every candidate fell under the text (rare): try this host again.
+      if (best < 0) {
+        i--;
+        continue;
+      }
+      for (let k = i * 2; k < i * 2 + 2; k++) {
+        phase[k] = Math.random() * Math.PI * 2;
+        rate[k] = rand(SPEED_MIN, SPEED_MAX) / drift;
+      }
+      ox[i] = 0;
+      oy[i] = 0;
+      asset[i] = Math.random() < ASSET_SHARE ? 1 : 0;
+      place(i);
+    }
+  }
+
+  /** Where host `i` is now: its anchor, plus the drift around it, plus the lean. */
+  function place(i: number): void {
+    rx[i] = ax[i]! + Math.sin(phase[i * 2]! + rate[i * 2]! * clock) * drift + ox[i]!;
+    ry[i] = ay[i]! + Math.sin(phase[i * 2 + 1]! + rate[i * 2 + 1]! * clock) * drift + oy[i]!;
+  }
+
+  /** Tells the CSS where the stage is: on narrow layouts it sizes and masks the canvas by it. */
+  function measure(): void {
+    const top = stage
+      ? Math.round(stage.getBoundingClientRect().top - surface.getBoundingClientRect().top)
+      : 0;
+    const height = stage?.offsetHeight ?? 0;
+    canvas.style.setProperty('--stage-top', `${top}px`);
+    canvas.style.setProperty('--stage-height', `${height}px`);
+    stageTop = top - canvas.offsetTop;
+    stageHeight = height;
+    columnEnd = stage?.parentElement?.getBoundingClientRect().right ?? canvas.clientWidth;
+  }
+
+  /**
+   * Sizes the backing store to the element. A small change of box (the hero reflows as its fonts
+   * arrive) stretches the field; a new layout or a large change lays out a new one.
+   */
   function resize(): boolean {
+    const oldTop = stageTop;
+    const oldHeight = stageHeight;
+    measure();
     const nw = canvas.clientWidth;
     const nh = canvas.clientHeight;
-    const nfx = narrow.matches ? 0 : Math.round(nw * WIDE_FIELD_LEFT);
     const ndpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    if (nw === w && nh === h && nfx === fx && ndpr === dpr) return false;
+    const moved = oldTop !== stageTop || oldHeight !== stageHeight;
+    if (nw === w && nh === h && !moved && ndpr === dpr) return false;
     if (nw === 0 || nh === 0) return false;
 
-    // Count by the canvas area (1 per AREA_PER_NODE, clamped): the hero box on wide screens,
-    // the top band on narrow ones.
-    const target = clamp(Math.round((nw * nh) / AREA_PER_NODE), MIN_NODES, MAX_NODES);
-    if (count === 0) {
-      w = nw;
-      h = nh;
-      fx = nfx;
-      for (let i = 0; i < target; i++) seed(i);
-    } else {
-      // Map each host's place in the old field onto the new one: no reseeding, no pops.
-      const sx = (nw - nfx) / (w - fx || 1);
-      const sy = nh / (h || 1);
-      for (let i = 0; i < count; i++) {
-        px[i] = nfx + (px[i]! - fx) * sx;
-        py[i] = py[i]! * sy;
-        rx[i] = px[i]! + ox[i]!;
-        ry[i] = py[i]! + oy[i]!;
-      }
-      w = nw;
-      h = nh;
-      fx = nfx;
-      for (let i = count; i < target; i++) seed(i);
-      // A shrinking hero drops hosts; retire any trace that used one.
-      if (target < count) for (let k = 0; k < MAX_TRACES; k++) traces[k]!.active = false;
-    }
-    count = target;
+    const sx = nw / (w || 1);
+    const sy = nh / (h || 1);
+    const stretch =
+      count > 0 &&
+      oldHeight > 0 === stageHeight > 0 &&
+      Math.abs(stageTop - oldTop) < 48 &&
+      Math.max(nw / seededW, nh / seededH, seededW / nw, seededH / nh) < 1.2;
+    w = nw;
+    h = nh;
     dpr = ndpr;
+    if (stretch) {
+      for (let i = 0; i < count; i++) {
+        ax[i] = ax[i]! * sx;
+        ay[i] = ay[i]! * sy;
+        place(i);
+      }
+    } else {
+      // Hosts by the area that shows, sampled on a coarse lattice.
+      let shown = 0;
+      for (let k = 0; k < 400; k++) {
+        if (open((((k % 20) + 0.5) / 20) * w, ((Math.floor(k / 20) + 0.5) / 20) * h) >= 0.06)
+          shown++;
+      }
+      const area = (w * h * shown) / 400;
+      const perHost = clamp(w * AREA_PER_PX, AREA_MIN, AREA_MAX);
+      // No room at all (a box too small for the masks to open): no hosts.
+      count = area > 0 ? clamp(Math.round(area / perHost), MIN_NODES, MAX_NODES) : 0;
+      const spacing = Math.sqrt(area / count || perHost);
+      link = spacing * LINK_RATIO;
+      drift = spacing * DRIFT;
+      seededW = w;
+      seededH = h;
+      for (const trace of traces) trace.active = false;
+      seed(count);
+    }
+    still.count = 0;
 
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
@@ -282,8 +362,8 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    cols = Math.max(1, Math.ceil(w / LINK));
-    rows = Math.max(1, Math.ceil(h / LINK));
+    cols = Math.max(1, Math.ceil(w / link));
+    rows = Math.max(1, Math.ceil(h / link));
     cellHead = new Int16Array(cols * rows);
     return true;
   }
@@ -291,30 +371,21 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   // ── Simulation ───────────────────────────────────────────────────────────
 
   function step(dt: number): void {
+    if (releaseAt >= 0 && clock >= releaseAt) {
+      releaseAt = -1;
+      pointerIn = false;
+    }
     cursorAmt += ((pointerIn ? 1 : 0) - cursorAmt) * (1 - Math.exp(-dt / CURSOR_EASE_MS));
     if (cursorAmt < 0.002) cursorAmt = 0;
 
     const lean = 1 - Math.exp(-dt / PULL_EASE_MS);
     const reach2 = CURSOR_LINK * CURSOR_LINK;
     for (let i = 0; i < count; i++) {
-      let x = px[i]! + vx[i]! * dt;
-      let y = py[i]! + vy[i]! * dt;
-      if (x < fx || x > w) {
-        vx[i] = -vx[i]!;
-        x = clamp(x, fx, w);
-      }
-      if (y < 0 || y > h) {
-        vy[i] = -vy[i]!;
-        y = clamp(y, 0, h);
-      }
-      px[i] = x;
-      py[i] = y;
-
       let tx = 0;
       let ty = 0;
       if (cursorAmt > 0) {
-        const dx = cx - x;
-        const dy = cy - y;
+        const dx = cx - (rx[i]! - ox[i]!);
+        const dy = cy - (ry[i]! - oy[i]!);
         const d2 = dx * dx + dy * dy;
         if (d2 < reach2) {
           const f = PULL * (1 - Math.sqrt(d2) / CURSOR_LINK) * cursorAmt;
@@ -324,12 +395,15 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
       }
       ox[i] = ox[i]! + (tx - ox[i]!) * lean;
       oy[i] = oy[i]! + (ty - oy[i]!) * lean;
-      rx[i] = x + ox[i]!;
-      ry[i] = y + oy[i]!;
+      place(i);
     }
 
     if (clock >= nextTraceAt) {
-      startTrace();
+      for (let k = 0; k < AMBIENT_TRACES; k++) {
+        if (traces[k]!.active) continue;
+        walk(traces[k]!);
+        break;
+      }
       nextTraceAt = clock + rand(TRACE_GAP_MIN, TRACE_GAP_MAX);
     }
   }
@@ -347,7 +421,7 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
       for (let gx = 0; gx < cols; gx++) {
         const c = gy * cols + gx;
         for (let i = cellHead[c]!; i !== NONE; i = cellNext[i]!) {
-          for (let j = cellNext[i]!; j !== NONE; j = cellNext[j]!) link(i, j);
+          for (let j = cellNext[i]!; j !== NONE; j = cellNext[j]!) join(i, j);
           if (gx + 1 < cols) linkCell(i, c + 1);
           if (gy + 1 < rows) {
             if (gx > 0) linkCell(i, c + cols - 1);
@@ -360,21 +434,21 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   }
 
   function cellOf(x: number, y: number): number {
-    const gx = clamp(Math.floor(x / LINK), 0, cols - 1);
-    const gy = clamp(Math.floor(y / LINK), 0, rows - 1);
+    const gx = clamp(Math.floor(x / link), 0, cols - 1);
+    const gy = clamp(Math.floor(y / link), 0, rows - 1);
     return gy * cols + gx;
   }
 
   function linkCell(i: number, cell: number): void {
-    for (let j = cellHead[cell]!; j !== NONE; j = cellNext[j]!) link(i, j);
+    for (let j = cellHead[cell]!; j !== NONE; j = cellNext[j]!) join(i, j);
   }
 
-  function link(i: number, j: number): void {
+  function join(i: number, j: number): void {
     const dx = rx[i]! - rx[j]!;
     const dy = ry[i]! - ry[j]!;
     const d2 = dx * dx + dy * dy;
-    if (d2 >= LINK * LINK) return;
-    const q = Math.sqrt(d2) / LINK;
+    if (d2 >= link * link) return;
+    const q = Math.sqrt(d2) / link;
     const alpha =
       q < FADE_FROM
         ? EDGE_NEAR + (EDGE_FAR - EDGE_NEAR) * (q / FADE_FROM)
@@ -388,11 +462,6 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   }
 
   // ── Signal traces ────────────────────────────────────────────────────────
-
-  /** How visible a point is under the CSS mask: strongest toward the upper right. */
-  function prominence(x: number, y: number): number {
-    return (x - fx) / (w - fx || 1) - (0.9 * y) / h;
-  }
 
   function buildAdjacency(): void {
     adjStart.fill(0);
@@ -410,20 +479,22 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
     }
   }
 
-  function startTrace(): void {
-    let trace: Trace | undefined;
-    for (let k = 0; k < MAX_TRACES; k++) if (!traces[k]!.active) trace = traces[k];
-    if (!trace || count < MIN_HOPS + 1) return;
+  /**
+   * Walks a chain into `trace` and starts its pulse: from the most visible of a few random hosts,
+   * or, when a visitor sends it, from origin slot `origin` through the host nearest to it.
+   */
+  function walk(trace: Trace, origin = NONE): void {
     buildAdjacency();
-
-    for (let attempt = 0; attempt < 6; attempt++) {
-      // Entry host: the most prominent of a few random picks that have a neighbour.
+    for (let attempt = 0; attempt < 8; attempt++) {
       let entry = NONE;
       let best = -Infinity;
-      for (let k = 0; k < 5; k++) {
-        const i = Math.floor(Math.random() * count);
+      for (let k = 0; k < (origin === NONE ? 5 : count); k++) {
+        const i = origin === NONE ? Math.floor(Math.random() * count) : k;
         if (adjStart[i + 1] === adjStart[i]) continue;
-        const score = prominence(rx[i]!, ry[i]!);
+        const score =
+          origin === NONE
+            ? open(rx[i]!, ry[i]!)
+            : -Math.hypot(rx[i]! - rx[origin]!, ry[i]! - ry[origin]!);
         if (score > best) {
           best = score;
           entry = i;
@@ -432,18 +503,25 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
       if (entry === NONE) continue;
 
       visited.fill(0);
-      const hops = MIN_HOPS + Math.floor(Math.random() * (MAX_HOPS - MIN_HOPS + 1));
-      trace.path[0] = entry;
       visited[entry] = 1;
-      let n = 1;
+      let n = 0;
+      if (origin !== NONE) trace.path[n++] = origin;
+      trace.path[n++] = entry;
+      const hops = MIN_HOPS + Math.floor(Math.random() * (MAX_HOPS - MIN_HOPS + 1));
       let at = entry;
       while (n <= hops) {
-        // Random unvisited neighbour (reservoir pick, no allocation).
+        // Random unvisited neighbour (reservoir pick, no allocation) that leads away from the
+        // start and stays in view, so the path crosses the field instead of knotting up.
+        const from = trace.path[0]!;
+        const gone = Math.hypot(rx[at]! - rx[from]!, ry[at]! - ry[from]!);
         let next = NONE;
         let seen = 0;
         for (let k = adjStart[at]!; k < adjStart[at + 1]!; k++) {
           const j = adj[k]!;
-          if (visited[j]) continue;
+          if (visited[j] || open(rx[j]!, ry[j]!) < 0.4) continue;
+          // Clear of the edges, so a reticle is never cut off.
+          if (rx[j]! < 14 || rx[j]! > w - 14 || ry[j]! < 14) continue;
+          if (Math.hypot(rx[j]! - rx[from]!, ry[j]! - ry[from]!) < gone + link * 0.25) continue;
           seen++;
           if (Math.random() * seen < 1) next = j;
         }
@@ -464,8 +542,23 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
     }
   }
 
+  /** A click or a tap: sends a trace from the pointer, if there are hosts in its reach. */
+  function send(): void {
+    if (!running || open(cx, cy) < 0.2) return;
+    // The visitor's own slot, else whichever is free or furthest along.
+    let slot = MAX_TRACES - 1;
+    for (let k = 0; k < MAX_TRACES && traces[slot]!.active; k++) {
+      if (!traces[k]!.active || traces[k]!.start < traces[slot]!.start) slot = k;
+    }
+    const origin = MAX_NODES + slot;
+    rx[origin] = cx;
+    ry[origin] = cy;
+    traces[slot]!.active = false;
+    walk(traces[slot]!, origin);
+  }
+
   /** Refreshes cumulative distances along the chain (hosts keep drifting); returns length. */
-  function measure(t: Trace): number {
+  function lengthOf(t: Trace): number {
     t.at[0] = 0;
     for (let k = 1; k < t.count; k++) {
       const a = t.path[k - 1]!;
@@ -502,7 +595,7 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   }
 
   function drawTrace(t: Trace): void {
-    const length = measure(t);
+    const length = lengthOf(t);
     const s = (clock - t.start) * PULSE_SPEED;
     if (t.arrived < 0) {
       for (let k = 1; k < t.count; k++) if (t.hit[k]! < 0 && s >= t.at[k]!) t.hit[k] = clock;
@@ -569,31 +662,45 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
     // Target lock-on: corner brackets close in, then fade with the glow.
     if (t.arrived >= 0) {
       const n = t.path[t.count - 1]!;
-      const half = 7 + 6 * (1 - easeOut(Math.min(1, since / LOCK_MS)));
-      const arm = 3.5;
-      const x0 = rx[n]! - half;
-      const y0 = ry[n]! - half;
-      const x1 = rx[n]! + half;
-      const y1 = ry[n]! + half;
       ctx.globalAlpha = glow;
-      ctx.lineWidth = 1;
-      ctx.lineCap = 'butt';
-      ctx.beginPath();
-      ctx.moveTo(x0, y0 + arm);
-      ctx.lineTo(x0, y0);
-      ctx.lineTo(x0 + arm, y0);
-      ctx.moveTo(x1 - arm, y0);
-      ctx.lineTo(x1, y0);
-      ctx.lineTo(x1, y0 + arm);
-      ctx.moveTo(x1, y1 - arm);
-      ctx.lineTo(x1, y1);
-      ctx.lineTo(x1 - arm, y1);
-      ctx.moveTo(x0 + arm, y1);
-      ctx.lineTo(x0, y1);
-      ctx.lineTo(x0, y1 - arm);
-      ctx.stroke();
-      ctx.lineCap = 'round';
+      brackets(rx[n]!, ry[n]!, 7 + 6 * (1 - easeOut(Math.min(1, since / LOCK_MS))), 3.5);
     }
+  }
+
+  /** The lock-on reticle: four corner brackets, `half` px out from the centre. */
+  function brackets(x: number, y: number, half: number, arm: number): void {
+    ctx.lineWidth = 1;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const sx = k % 2 ? 1 : -1;
+      const sy = k < 2 ? -1 : 1;
+      ctx.moveTo(x + sx * half, y + sy * (half - arm));
+      ctx.lineTo(x + sx * half, y + sy * half);
+      ctx.lineTo(x + sx * (half - arm), y + sy * half);
+    }
+    ctx.stroke();
+    ctx.lineCap = 'round';
+  }
+
+  /** The still frame's finished trace: the chain in the accent and its locked target. */
+  function drawStill(): void {
+    if (still.count === 0) walk(still);
+    if (still.count === 0) return;
+    ctx.strokeStyle = colors.accent;
+    ctx.fillStyle = colors.accent;
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    traceRange(still, 0, lengthOf(still));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    for (let k = 0; k < still.count; k++) {
+      const n = still.path[k]!;
+      ctx.fillRect(rx[n]! - 2, ry[n]! - 2, 4, 4);
+    }
+    const n = still.path[still.count - 1]!;
+    brackets(rx[n]!, ry[n]!, 8, 4);
   }
 
   // ── Rendering ────────────────────────────────────────────────────────────
@@ -650,6 +757,11 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
         ctx.globalAlpha = presence.cursor * ((b + 1) / CURSOR_BUCKETS) * cursorAmt;
         ctx.stroke();
       }
+      if (touching && open(cx, cy) > 0.2) {
+        const lock = easeOut(Math.min(1, (clock - touchedAt) / LOCK_MS));
+        ctx.globalAlpha = cursorAmt;
+        brackets(cx, cy, TOUCH_RETICLE + 10 * (1 - lock), 9);
+      }
     }
 
     // Hosts: points, plus hollow squares for the "asset" hosts.
@@ -664,10 +776,11 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
     ctx.strokeStyle = colors.node;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let i = 0; i < count; i++) if (asset[i]) ctx.rect(rx[i]! - 2.5, ry[i]! - 2.5, 5, 5);
+    for (let i = 0; i < count; i++) if (asset[i]) ctx.rect(rx[i]! - 3, ry[i]! - 3, 6, 6);
     ctx.stroke();
 
     if (live) for (let k = 0; k < MAX_TRACES; k++) if (traces[k]!.active) drawTrace(traces[k]!);
+    if (!live && !motionAllowed()) drawStill();
     ctx.globalAlpha = 1;
   }
 
@@ -712,7 +825,7 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   readColors();
   resize();
 
-  // On screen = the canvas itself (on phones only the hero's top band), parallax included.
+  // On screen = the canvas itself (on phones only the hero's stage), parallax included.
   new IntersectionObserver((entries) => {
     // Several records can arrive in one batch; the latest is the current state.
     onScreen = entries[entries.length - 1]?.isIntersecting ?? false;
@@ -722,12 +835,14 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   onMotionChange(update);
 
   let resizeTimer = 0;
-  new ResizeObserver(() => {
+  const boxes = new ResizeObserver(() => {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
       if (resize() && running === false) draw(false);
     }, RESIZE_DEBOUNCE_MS);
-  }).observe(canvas);
+  });
+  // The hero, not just the canvas: the text above the stage can push it down without resizing it.
+  for (const el of [canvas, surface, stage]) if (el) boxes.observe(el);
 
   const recolor = () => {
     readColors();
@@ -739,17 +854,57 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
   });
   systemDark.addEventListener('change', recolor);
 
-  surface.addEventListener(
-    'pointermove',
-    (event) => {
-      if (event.pointerType === 'touch') return;
-      // Measured here, not per frame: the canvas box as painted, parallax translate included.
-      const r = canvas.getBoundingClientRect();
-      cx = ((event.clientX - r.left) * w) / (r.width || 1);
-      cy = ((event.clientY - r.top) * h) / (r.height || 1);
-      pointerIn = true;
-    },
-    { passive: true },
-  );
-  surface.addEventListener('pointerleave', () => (pointerIn = false), { passive: true });
+  /** Puts the pointer node at a client point: measured here, not per frame, as painted. */
+  function pointAtClient(x: number, y: number): void {
+    const r = canvas.getBoundingClientRect();
+    cx = ((x - r.left) * w) / (r.width || 1);
+    cy = ((y - r.top) * h) / (r.height || 1);
+    pointerIn = true;
+    releaseAt = -1;
+  }
+  const onControl = (event: Event) => (event.target as Element).closest('a, button') !== null;
+  const listen = <K extends keyof HTMLElementEventMap>(
+    type: K,
+    handler: (event: HTMLElementEventMap[K]) => void,
+  ) => surface.addEventListener(type, handler, { passive: true });
+
+  listen('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    touching = false;
+    pointAtClient(event.clientX, event.clientY);
+  });
+  listen('pointerdown', (event) => {
+    if (event.pointerType === 'touch' || event.button !== 0 || onControl(event)) return;
+    pointAtClient(event.clientX, event.clientY);
+    send();
+  });
+  listen('pointerleave', (event) => {
+    if (event.pointerType !== 'touch') pointerIn = false;
+  });
+
+  // Touch events, not pointer events: those stop (pointercancel) once the browser takes the
+  // gesture for a scroll, while these keep following the finger. All passive: they only watch.
+  let tapX = 0;
+  let tapY = 0;
+  let tapAt = -Infinity; // −∞: not a tap (it started on a control, or a second finger joined)
+  listen('touchstart', (event) => {
+    const touch = event.touches[0]!;
+    tapAt = event.touches.length > 1 || onControl(event) ? -Infinity : event.timeStamp;
+    tapX = touch.clientX;
+    tapY = touch.clientY;
+    touching = true;
+    touchedAt = clock;
+    pointAtClient(tapX, tapY);
+  });
+  listen('touchmove', (event) => {
+    const touch = event.touches[0]!;
+    if (Math.hypot(touch.clientX - tapX, touch.clientY - tapY) > TAP_SLOP) tapAt = -Infinity;
+    pointAtClient(touch.clientX, touch.clientY);
+  });
+  listen('touchend', (event) => {
+    if (event.touches.length > 0) return;
+    releaseAt = clock + TOUCH_HOLD_MS;
+    if (event.timeStamp - tapAt < TAP_MS) send();
+  });
+  listen('touchcancel', () => (releaseAt = clock));
 }
