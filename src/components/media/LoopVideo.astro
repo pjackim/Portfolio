@@ -168,7 +168,8 @@ const style = pageStyle(Astro.locals, { 'aspect-ratio': `${width} / ${height}` }
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
-    color: var(--accent);
+    /* The glass is dark in both themes, so the icon keeps the dark theme's accent. */
+    color: var(--accent-d);
     transition: color var(--dur-fast) var(--ease-standard);
   }
 

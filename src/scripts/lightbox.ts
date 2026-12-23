@@ -14,6 +14,10 @@
  * duration only), so the picture morphs out of the page and back into it on close. `vt-lightbox`
  * on <html> keeps anything else from being captured on its own meanwhile.
  *
+ * Zoom: a wide screenshot fitted to a phone is no larger than it was on the page, so when the
+ * rendition has clearly more to show than the screen fits, a tap on the image (or the Zoom chip)
+ * grows it around the tapped point, and the stage scrolls to pan. Another tap fits it again.
+ *
  * Its stylesheet (src/styles/lightbox.css) comes with this script, not with the page, and the
  * figures are wired only once it has loaded — so the dialog is never seen unstyled.
  *
@@ -30,6 +34,8 @@ const root = document.documentElement;
 const NAME = 'lightbox-image';
 const VT_CLASS = 'vt-lightbox';
 const LOCK_CLASS = 'lightbox-open';
+/** The least a zoom must grow the picture to be offered. */
+const MIN_ZOOM = 1.25;
 
 interface Figure {
   figure: HTMLElement;
@@ -66,6 +72,8 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
   const full = fullTemplate?.content.firstElementChild?.cloneNode(true) as HTMLAnchorElement | null;
   const fullName = full?.querySelector<HTMLElement>('[data-lightbox-full-name]');
   const closeButton = dialog.querySelector<HTMLButtonElement>('[data-lightbox-close]');
+  const zoomButton = dialog.querySelector<HTMLButtonElement>('[data-lightbox-zoom]');
+  const zoomLabel = dialog.querySelector<HTMLElement>('[data-lightbox-zoom-label]');
   const img = document.createElement('img');
   img.decoding = 'async';
   frame.append(img);
@@ -153,9 +161,55 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
     );
   };
 
+  /** Zooms in on (or back out from) a point of the screen, which stays put; the stage's centre by
+      default. The growth is a transform from the old box, so the stage clips it. */
+  const setZoom = (on: boolean, x?: number, y?: number, animate = motionAllowed()) => {
+    if (!stage || on === 'zoomed' in dialog.dataset) return;
+    const view = stage.getBoundingClientRect();
+    const from = img.getBoundingClientRect();
+    const px = x ?? view.left + view.width / 2;
+    const py = y ?? view.top + view.height / 2;
+    dialog.toggleAttribute('data-zoomed', on);
+    if (zoomLabel) zoomLabel.textContent = on ? 'Zoom out' : 'Zoom in';
+    if (on) {
+      // Panned from the keyboard too: focusable, and named, only while there is something to pan.
+      stage.tabIndex = 0;
+      stage.setAttribute('role', 'region');
+      stage.setAttribute('aria-label', 'Zoomed image');
+      const grown = img.getBoundingClientRect();
+      stage.scrollLeft = ((px - from.left) / from.width) * grown.width - (px - view.left);
+      stage.scrollTop = ((py - from.top) / from.height) * grown.height - (py - view.top);
+    } else {
+      for (const name of ['tabindex', 'role', 'aria-label']) stage.removeAttribute(name);
+    }
+    if (!animate) return;
+    const to = img.getBoundingClientRect();
+    img.animate(
+      {
+        transformOrigin: ['0 0', '0 0'],
+        transform: [
+          `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`,
+          'none',
+        ],
+      },
+      { duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+  };
+
+  /** Offers the zoom only where it shows more of the picture; back to the fit first. */
+  const checkZoom = () => {
+    setZoom(false, undefined, undefined, false);
+    const fitted = img.hidden ? 0 : img.getBoundingClientRect().width;
+    const full = Number(current?.link.dataset.width) || 0;
+    const zoomable = fitted > 0 && full > fitted * MIN_ZOOM;
+    dialog.toggleAttribute('data-zoomable', zoomable);
+    if (zoomButton) zoomButton.hidden = !zoomable;
+  };
+
   const show = () => {
     dialog.showModal();
     root.classList.add(LOCK_CLASS);
+    checkZoom();
     closeButton?.focus();
   };
 
@@ -191,6 +245,8 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
     const item = current;
     if (!item || !dialog.open || closing) return;
     closing = true;
+    // The morph back starts from the fitted picture, inside the stage.
+    setZoom(false, undefined, undefined, false);
     if (!canMorph(item.thumb)) {
       dialog.close();
       return;
@@ -225,6 +281,18 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
   });
 
   closeButton?.addEventListener('click', close);
+  zoomButton?.addEventListener('click', () => setZoom(!('zoomed' in dialog.dataset)));
+  img.addEventListener('click', (event) => {
+    if ('zoomable' in dialog.dataset) {
+      setZoom(!('zoomed' in dialog.dataset), event.clientX, event.clientY);
+    }
+  });
+  // A turned phone or a resized window fits the picture again.
+  let stageWidth = innerWidth;
+  addEventListener('resize', () => {
+    if (dialog.open && innerWidth !== stageWidth) checkZoom();
+    stageWidth = innerWidth;
+  });
   // Esc: ours, so it closes with the same morph as the button.
   dialog.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
