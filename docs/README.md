@@ -18,7 +18,7 @@ goals live in [`CLAUDE.md`](../CLAUDE.md); how to add projects and media is in
   (check IDs, how to verify each check, whether a fix is mechanical or a judgement call) used to
   grade UI work.
 - [`audits/`](./audits/): dated `/audit-portfolio` reports.
-- [`prompts/`](./prompts/): dated `/taste` prompts, each opening with the rough request it
+- `prompts/` (created by the first run): dated `/taste` prompts, each opening with the rough request it
   translated.
 
 Two project skills run the full loop: `/design-portfolio <feature>` (explore → brief →
