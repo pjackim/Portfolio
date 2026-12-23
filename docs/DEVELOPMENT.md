@@ -173,8 +173,10 @@ lint`, and run in CI) enforces naming, sibling files, the guard rails, and rejec
   Playwright in `tests/net.spec.ts`).
 - **`npm run check:dist`** (after a build) — errors when `dist/` exceeds 900 MB.
 
-All of these run in `.github/workflows/ci.yml` on every PR to `master` (Lighthouse only on PRs);
-`npm run ci` runs the non-Lighthouse subset locally.
+`npm run ci` runs all of these on the working tree. `make setup` turns on a pre-push hook that runs all but the browser
+tests and Lighthouse on each push, on a clean copy of the commit; `make ci` runs everything there, and
+`make ship PR=<number>` does so on the pull request merged with `master`, then merges it. GitHub runs them only at a
+deploy (`.github/workflows/ci.yml`), because Actions minutes are limited.
 
 ## Deploy
 
@@ -215,5 +217,6 @@ scripts/
   new-project.ts
 tests/{smoke,a11y,links,redirects,errors,media}.spec.ts   # + more specs; tests/unit/*.test.ts
 docs/design/   # distilled UX research behind the Goals (scanning, cards, disclosure, grids)
-.github/workflows/{ci,deploy,links}.yml
+scripts/ci/{ci,ship,setup-hooks}.sh   # the checks before a push and a merge; hooks in .githooks/
+.github/workflows/{ci,deploy}.yml
 ```

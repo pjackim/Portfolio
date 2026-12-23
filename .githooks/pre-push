@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+# Runs the checks on each branch about to be pushed, on this machine, because GitHub Actions no longer runs on pushes
+# and pull requests. `make setup` switches it on. It leaves
+# out the browser tests and Lighthouse; `make ci` and `make ship` run those too. After a passing `make ci` it is instant. Tags, deletions
+# and pushes to a folder on this machine are not checked.
+
+refs="$(cat)"
+# Hooks that were set up here before this one (identity-scrub, for example) still run, and run first.
+previous="$(git config --get ci.previousHooksPath || true)"
+if [ -n "$previous" ] && [ -x "$previous/pre-push" ]; then
+  printf '%s\n' "$refs" | "$previous/pre-push" "$@"
+fi
+
+case "$2" in /* | ./* | ../* | file:*) exit 0 ;; esac
+printf '%s\n' "$refs" | while read -r _ commit remote_ref _; do
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  case "$commit" in *[!0]*) ;; *) continue ;; esac
+  echo "pre-push: checking $(git rev-parse --short "$commit") here before it goes to GitHub" >&2
+  sh "$(git rev-parse --show-toplevel)/scripts/ci/ci.sh" "$commit" ci:quick >&2 < /dev/null
+done

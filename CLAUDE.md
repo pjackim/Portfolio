@@ -145,8 +145,7 @@ Custom agents in `.claude/agents/`. Their hooks live in `.claude/hooks/`.
 - **`fact-checker`** (read-only): gives each claim in the changed copy a verdict against its
   cited source.
 - **`convention-guard`** (read-only): checks a diff against the rules in this file.
-- **`ci-gate`** (background): runs `npm run ci`, plus LHCI on request, and reports only the
-  failures.
+- **`ci-gate`** (background): runs `npm run ci` and reports only the failures.
 - **`live-verifier`** (foreground, Playwright MCP): checks the affected pages in both
   themes, with motion on and off, at phone and desktop widths.
 - **`media-manager`** (worktree): link and YouTube health, orphaned files, renames based on
@@ -187,7 +186,8 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
 - `npm run og` — regenerate the header logo asset (`src/assets/brand/logo-mark.webp`),
   `public/og-default.png`, the favicon and the touch icons from the master logo
   `src/assets/brand/logo.png`
-- `npm run ci` — `lint` + `test:unit` + `build:only` + `test:e2e`, the local approximation of the CI gate
+- `npm run ci` — the full gate on the working tree: `ci:quick` (`lint`, `test:unit`, `build:only`, `check:dist`), then
+  `test:e2e` and `test:lhci`. `make ci` runs it on a clean copy of the last commit; see [GitHub Actions](#github-actions)
 - `npm run clean` — delete build/cache/test output (`-- --all` also removes `node_modules`); VS Code
   tasks for all of the above live in `.vscode/tasks.json`
 - `npm run graph` — open the codebase-memory-mcp graph UI on this checkout (indexes it if
@@ -272,10 +272,10 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
 - **Build info** — `src/lib/build-info.ts` derives the footer year from `SOURCE_DATE_EPOCH` or
   HEAD's commit date (not wall clock), so builds are byte-reproducible; don't introduce
   `new Date()` into rendered output.
-- **CI** — `.github/workflows/ci.yml` (format, media, check, unit, build, dist size, e2e, LHCI),
-  `deploy.yml` (publishes the exact `dist/` that CI built and tested, then `@prod` Playwright
-  against the live URL), `links.yml` (weekly link check). Dependabot waits 3 days after a
-  release before proposing it.
+- **CI** — on your machine: `.githooks/pre-push`, `make ci` and `make ship` (`scripts/ci/`). On GitHub only at a deploy:
+  `ci.yml` (format, media, check, unit, build, dist size, e2e, LHCI), called by `deploy.yml` (publishes the exact
+  `dist/` that CI built and tested, checks its outbound links, then runs `@prod` Playwright against the live URL).
+  Dependabot waits 3 days after a release before proposing it.
 
 ## Conventions & gotchas
 
@@ -327,6 +327,15 @@ typescript` would pick up 7.x. Dependabot is configured to ignore major bumps of
   `npm run preview` + a manual check) to load the actual page and confirm the change renders
   as expected — a passing build/type-check is not sufficient proof for UI work.
 
+## GitHub Actions
+
+GitHub Actions minutes are limited, so GitHub runs the heavy checks only for a release. Yours run on this machine.
+
+- Run `make ci` before you push. The pre-push hook (`make setup` turns it on) runs the checks too; never skip it.
+- Merge with `make ship PR=<number>`, only when asked to. It checks the pull request here first.
+- Never add a workflow that starts on a push, a pull request or a schedule. Add new checks to `make ci`.
+- Start a hosted run only to cut a release. Here a merge to `master` is the release: it deploys the site.
+
 ## GitHub: use the `gh` CLI
 
 Default to `gh` for anything GitHub — issues, PRs, CI runs/logs, releases, Pages, repo
@@ -345,7 +354,7 @@ switch`, which changes global state other sessions and terminals rely on.
   `--repo pjackim/Portfolio` (or `-R`) on every repo-scoped command, or `GH_REPO=pjackim/Portfolio`
   for a batch; for `gh api`, spell the path out (`repos/pjackim/Portfolio/...`).
 - **Useful here:** `gh run list/view/watch --log-failed` for CI and deploy failures (`ci.yml`,
-  `deploy.yml`, `links.yml`); `gh pr` / `gh issue` for tracking work; `gh api` for anything
+  `deploy.yml`); `gh pr` / `gh issue` for tracking work; `gh api` for anything
   without a dedicated subcommand (e.g. `repos/pjackim/Portfolio/pages`).
 - **Read freely, write with care.** Read-only commands (`list`, `view`, `status`, `api` GETs)
   need no confirmation. Anything visible to others — creating/commenting on/closing issues or
