@@ -3,9 +3,9 @@
  * with a large rendition — the figures MediaFigure gives a "Full size" link — opens the dialog:
  * a click on the image, or on the link (Enter included). A modified click on the link (new tab,
  * new window) still just opens the image; without JS the link always does. So does every video
- * (an autoplay loop or a click-to-play one, never a YouTube player): a click on the picture —
- * the Pause / Play chip is a button of its own, outside the <video> — opens a copy of it with the
- * native controls, playing, and the page's own copy pauses meanwhile.
+ * (an autoplay loop or a click-to-play one, never a YouTube player): its "Full size" link, or a
+ * click on the picture — the Pause / Play chip is a button of its own, outside the <video> — opens
+ * a copy of it with the native controls, playing, and the page's own copy pauses meanwhile.
  *
  * Open: the dialog shows the thumbnail's own (already decoded) image at once, sized to the large
  * rendition's box, and swaps the large rendition in once it has decoded — same box, so nothing
@@ -18,8 +18,9 @@
  * figures are wired only once it has loaded — so the dialog is never seen unstyled.
  *
  * Close: the close button, Esc, or a click on the empty stage or backdrop. Focus goes to the close
- * button on open and back to the figure's link on close (the image itself isn't focusable), and
- * <html> is scroll-locked (`lightbox-open`) while it's open.
+ * button on open and back to the figure's link on close (the image itself isn't focusable), or to
+ * the chip of a video that a click on its picture opened, and <html> is scroll-locked
+ * (`lightbox-open`) while it's open.
  */
 import { pad2 } from '../lib/format';
 import stylesheet from '../styles/lightbox.css?url';
@@ -32,8 +33,8 @@ const LOCK_CLASS = 'lightbox-open';
 
 interface Figure {
   figure: HTMLElement;
-  /** Where focus returns on close: the "Full size" link, or a video's play/pause chip. */
-  link: HTMLElement;
+  /** The "Full size" link, which focus returns to on close. */
+  link: HTMLAnchorElement;
   thumb: HTMLImageElement | null;
   /** The figure's in-page video: opens a playing copy, with no morph. */
   video?: HTMLVideoElement;
@@ -80,6 +81,8 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
   /** The figure shown, while the dialog is open (or opening). */
   let current: Figure | null = null;
   let closing = false;
+  /** Where focus goes on close. */
+  let back: HTMLElement | null = null;
 
   const canMorph = (thumb: HTMLImageElement | null): thumb is HTMLImageElement =>
     thumb !== null &&
@@ -119,7 +122,7 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
     if (caption)
       caption.textContent = item.figure.querySelector('.figure__text')?.textContent ?? '';
     if (full) {
-      if (item.link instanceof HTMLAnchorElement) full.href = item.link.href;
+      full.href = item.link.href;
       full.hidden = !!item.video;
       if (!full.isConnected) fullTemplate?.replaceWith(full);
     }
@@ -135,7 +138,7 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
     const mode = item.figure.querySelector<HTMLElement>('.figure__frame')?.dataset.mode;
     if (mode) frame.dataset.mode = mode;
     else delete frame.dataset.mode;
-    const href = (item.link as HTMLAnchorElement).href;
+    const href = item.link.href;
     img.alt = item.thumb.alt;
     // What's on the page now shows at once; the large rendition follows once decoded.
     img.src = item.thumb.currentSrc || href;
@@ -156,9 +159,10 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
     closeButton?.focus();
   };
 
-  const open = (item: Figure) => {
+  const open = (item: Figure, from: HTMLElement | null = item.link) => {
     if (dialog.open || current) return;
     current = item;
+    back = from;
     closing = false;
     fill(item);
     if (!canMorph(item.thumb)) {
@@ -210,7 +214,6 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
   // Every way it closes (ours, or the browser's own close request) ends here.
   dialog.addEventListener('close', () => {
     root.classList.remove(LOCK_CLASS);
-    const item = current;
     current = null;
     closing = false;
     clip.pause();
@@ -218,7 +221,6 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
     clip.replaceChildren();
     if (resume && mayResume()) resume.play().catch(() => {});
     resume = null;
-    const back = item?.video ? item.figure.querySelector<HTMLElement>('.video-toggle') : item?.link;
     back?.focus({ preventScroll: true });
   });
 
@@ -242,15 +244,6 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
   const mayResume = () => motionAllowed();
 
   for (const item of figures) {
-    if (item.video) {
-      // A click on the picture (the chip is its own button, outside the <video>, and video.ts
-      // has taken its native controls away).
-      item.video.addEventListener('click', () => open(item));
-      item.video.dataset.zoomable = '';
-      item.figure.dataset.zoomable = '';
-      continue;
-    }
-    if (!(item.link instanceof HTMLAnchorElement) || !item.thumb) continue;
     item.link.setAttribute('aria-haspopup', 'dialog');
     item.link.addEventListener('click', (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -259,7 +252,13 @@ function wire(dialog: HTMLDialogElement, figures: Figure[]): void {
       event.preventDefault();
       open(item);
     });
-    item.thumb.addEventListener('click', () => open(item));
+    // A click on the picture: a video's chip is its own button, outside the <video>, and video.ts
+    // has taken its native controls away.
+    item.thumb?.addEventListener('click', () => open(item));
+    item.video?.addEventListener('click', () =>
+      open(item, item.figure.querySelector<HTMLElement>('.video-toggle')),
+    );
+    if (item.video) item.video.dataset.zoomable = '';
     item.figure.dataset.zoomable = '';
   }
 }
@@ -284,7 +283,8 @@ if (dialog) {
     const thumb = figure.querySelector<HTMLImageElement>('.figure__frame img');
     if (link && thumb) figures.push({ figure, link, thumb });
     const video = figure.querySelector<HTMLVideoElement>('[data-video] video');
-    if (video) figures.push({ figure, link: video, thumb: null, video });
+    const file = figure.querySelector<HTMLAnchorElement>('a[data-lightbox-video]');
+    if (video && file) figures.push({ figure, link: file, thumb: null, video });
   }
   // Wired once its styles are in: never an unstyled dialog. Until then the links just link.
   if (figures.length > 0) void loadStyles().then(() => wire(dialog, figures));
