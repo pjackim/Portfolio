@@ -248,7 +248,7 @@ export function createHeroGraph(canvas: HTMLCanvasElement, surface: HTMLElement)
       const d = Math.hypot((columnEnd - x) / Math.min(608, w * 0.46), (y - h * 0.3) / (h * 0.75));
       return clamp((0.96 - d) * 2, 0, 1) * clamp((h - 160 - y) / 96, 0, 1);
     }
-    const inStage = clamp((y - stageTop + 24) / 48, 0, 1) * clamp((h - 10 - y) / 40, 0, 1);
+    const inStage = clamp((y - stageTop + 10) / 48, 0, 1) * clamp((h - 10 - y) / 40, 0, 1);
     // Phones: the canvas is the stage. Tablets: it also climbs the free corner beside the h1.
     if (stageTop < 100) return inStage;
     return Math.max(inStage, clamp(1.05 - Math.hypot((w - x) / (w * 0.46), y / 270), 0, 1));
