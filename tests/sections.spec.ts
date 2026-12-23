@@ -197,14 +197,15 @@ test.describe('experience log', () => {
     );
   });
 
-  test('skills still being learned sit above HEAD, marked', async ({ page }) => {
+  // How tips are drawn above HEAD is covered in tests/unit/git-log.test.ts.
+  test('no skill is marked as learning, so HEAD tops the log', async ({ page }) => {
     await gotoRel(page, 'experience/');
-    const learning = page.locator(`${LOG} [data-skill][data-learning]`);
-    expect(await learning.count()).toBeGreaterThan(0);
-    await expect(learning.first()).toContainText('learning');
-    const tip = (await learning.last().boundingBox())!;
-    const head = (await page.locator(COMMIT).first().boundingBox())!;
-    expect(tip.y + tip.height).toBeLessThanOrEqual(head.y + 1);
+    await expect(page.locator(`${LOG} [data-skill][data-learning]`)).toHaveCount(0);
+    await expect(page.locator(`${LOG} .git-log__legend`)).toHaveText(/^\s*skill\s*$/);
+    const head = page.locator(COMMIT).first();
+    await expect(head.locator('.commit__badge')).toHaveText('HEAD → main');
+    expect(await head.evaluate((el) => el === el.parentElement?.firstElementChild)).toBe(true);
+    await expect(head.locator('[data-skill]')).toHaveCount(3);
   });
 
   test.describe('without JavaScript', () => {

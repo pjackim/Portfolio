@@ -17,10 +17,11 @@
  * About/Experience go to the home page's anchor; Contact opens the contact sheet directly
  * (there's no standalone contact page); Work goes to /work/.
  */
-import { site } from '../data/site';
+import { site, UPDATE_IN_PROGRESS } from '../data/site';
 import { withBase } from '../lib/url';
 import Logo from './Logo.astro';
 import ThemeToggle from './ThemeToggle.astro';
+import UpdateBanner from './UpdateBanner.astro';
 
 const home = withBase('');
 const work = withBase('work/');
@@ -85,6 +86,7 @@ const navItems: {
 ---
 
 <header class="site-header">
+  {UPDATE_IN_PROGRESS && <UpdateBanner />}
   <div class="container site-header__inner">
     <a class="brand" href={home} aria-label={`${site.name} — home`}>
       <Logo eager />
@@ -188,7 +190,7 @@ const navItems: {
     view-transition-name: site-header;
   }
 
-  /* Hairline drawn inside the header box, so the row keeps the full (even) --header-h and
+  /* Hairline drawn inside the header box, so the row keeps its full (even) height and
      centred items land on whole pixels. Painted first: the active-nav mark sits on top. */
   .site-header::before {
     content: '';
@@ -206,7 +208,7 @@ const navItems: {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-s);
-    block-size: 100%;
+    block-size: var(--header-row-h);
   }
 
   .brand {
@@ -304,7 +306,7 @@ const navItems: {
   .site-nav__bar {
     position: absolute;
     inset-inline: 0.625rem;
-    inset-block-end: calc((2.75rem - var(--header-h)) / 2);
+    inset-block-end: calc((2.75rem - var(--header-row-h)) / 2);
     display: block;
     block-size: 1px;
     background-color: var(--line);
@@ -328,7 +330,7 @@ const navItems: {
     content: '';
     position: absolute;
     inset-inline: 0.625rem;
-    inset-block-end: calc((2.75rem - var(--header-h)) / 2);
+    inset-block-end: calc((2.75rem - var(--header-row-h)) / 2);
     block-size: 1px;
     background-color: var(--text-muted);
     scale: 0 1;

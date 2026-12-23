@@ -38,7 +38,7 @@ declare global {
 const GRAPH = 'canvas[data-hero-graph]';
 const FOCUS_LINE = '[data-focus-line]';
 const TOGGLE = '.hero [data-motion-toggle]';
-const FOCUS_TEXT = 'reverse engineering · machine learning · embedded systems';
+const FOCUS_TEXT = 'AI researcher · harness engineer · offensive cyber';
 /** Where the hero shows all its instruments (the readouts and chip hide under 40rem). */
 const WIDE = { width: 1280, height: 800 };
 /** Every built project page is a project. */
@@ -260,8 +260,8 @@ test.describe('motion on', () => {
     const strip = page.locator('.hero .status-strip');
     await expect(strip.locator('dt')).toHaveText(['Now', 'Edu']);
     // Said once, by the focus line (its visible layers are aria-hidden twins of its own text).
-    await expect(page.locator('.hero')).toContainText(/Focus: reverse engineering/);
-    await expect(strip).not.toContainText(/reverse engineering/i);
+    await expect(page.locator('.hero')).toContainText(/Focus: AI researcher/);
+    await expect(strip).not.toContainText(/AI researcher/i);
     // Wide: two equal cells side by side; phones: stacked rows.
     const cells = await strip.locator('.status-strip__cell').evaluateAll((els) =>
       els.map((el) => {
@@ -308,7 +308,7 @@ test.describe('motion on', () => {
     const typed = line.locator('[data-focus-typed]');
     // The real text is available to assistive tech from the start.
     await expect(line.locator('.visually-hidden')).toHaveText(
-      'Focus: reverse engineering, machine learning, embedded systems',
+      'Focus: AI researcher, harness engineer, offensive cyber',
     );
     await expect(line.locator('.hero__focus-stack')).toHaveAttribute('aria-hidden', 'true');
 

@@ -83,11 +83,17 @@ const EMPLOYER = 'Johns Hopkins University Applied Physics Laboratory'; // index
 const SCHOOL = 'Colorado State University'; // résumé (Education)
 
 /**
- * Focus areas — index.html:156: "My interests include … embedded systems, machine learning, and
- * reverse engineering". Typed out by the hero's focus line (the one place they appear: the status
- * strip used to repeat them in a FOCUS cell).
+ * Focus areas — the author's own words (Dec 23, 2026): "AI researcher · harness engineer ·
+ * offensive cyber". Written as the hero's focus line shows them, so "AI" keeps its capitals (the
+ * status strip used to repeat them in a FOCUS cell; now the line alone types them out).
  */
-export const FOCUS_AREAS = ['Reverse engineering', 'Machine learning', 'Embedded systems'] as const;
+export const FOCUS_AREAS = ['AI researcher', 'harness engineer', 'offensive cyber'] as const;
+
+/**
+ * The green "Update in progress" strip on every page (UpdateBanner.astro). The author wants it up
+ * until the rework that began on Dec 23, 2026 is done; then set this to false.
+ */
+export const UPDATE_IN_PROGRESS: boolean = true;
 
 export const site: Site = {
   name: 'Parker Jackim',
@@ -102,11 +108,12 @@ export const site: Site = {
 
   eyebrow: 'Cyber Security Researcher · Columbia, MD', // index.html:156, :418
 
-  // index.html:156 (role, interests), :166 (high-impact projects, aiding my country)
+  // index.html:156 (role, building software), :166 (high-impact projects, aiding my country);
+  // the focus areas per the author (Dec 23, 2026)
   lede:
     'Cyber security researcher at the Johns Hopkins University Applied Physics Laboratory. ' +
-    'My interests run from reverse engineering and machine learning to building software, ' +
-    'and I want my work to be high-impact and in service of my country.',
+    'My interests run from AI research, harness engineering and offensive cyber to building ' +
+    'software, and I want my work to be high-impact and in service of my country.',
 
   timeline: [
     // index.html:176-177 ("I started learning graphic design when I was 10 … user interfaces
@@ -143,11 +150,11 @@ export const site: Site = {
       title: 'Computer Science, Colorado State University',
       text: 'Taught online at iD Tech and wrote a game-hacking curriculum alongside it.',
     },
-    // index.html:156 (role, interests), :166 (aiding my country)
+    // index.html:156 (role), :166 (aiding my country); the focus areas per the author (Dec 23, 2026)
     {
       when: 'Now',
       title: 'Cyber security researcher, JHU APL',
-      text: 'Reverse engineering, machine learning and embedded systems, in service of my country.',
+      text: 'AI research, harness engineering and offensive cyber, in service of my country.',
       now: true,
     },
   ],
@@ -160,9 +167,9 @@ export const site: Site = {
   ],
 
   experience: [
-    // index.html:156 (role; interests include embedded systems, machine learning and reverse
-    // engineering). The two still-open branches are the author's (Claude Design chat, Sept 2026:
-    // "the 'still open' being things that i am actively learning"). No dates or work location.
+    // index.html:156 (role). The skills are the author's focus areas (Dec 23, 2026). None is marked
+    // `learning`: the author said that of machine learning and embedded systems (Sept 2026), which
+    // these replaced. No dates or work location.
     {
       id: 'apl',
       when: 'Now',
@@ -170,9 +177,9 @@ export const site: Site = {
       org: 'JHU APL',
       family: 'security',
       skills: [
-        { name: 'Reverse engineering', family: 'security' },
-        { name: 'Machine learning', family: 'security', learning: true },
-        { name: 'Embedded systems', family: 'security', learning: true },
+        { name: 'AI research', family: 'security' },
+        { name: 'Harness engineering', family: 'security' },
+        { name: 'Offensive cyber', family: 'security' },
       ],
     },
     // résumé (Experience): "Teacher, iD Tech, May 2021 - August 2021, Online … Minecraft
