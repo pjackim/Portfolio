@@ -59,7 +59,8 @@
     "project": "trip-planner",
     "name": "cover",
     "kind": "image",
-    "cover": true
+    "cover": true,
+    "crop": { "left": 50, "top": 180, "width": 851, "height": 532 }
   },
   {
     "src": "Images/cs314/website.gif",
