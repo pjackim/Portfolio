@@ -11,6 +11,10 @@
  * group's panel (`:has(:checked)`), so it works before and without any script. Browsers without
  * `:has()` show every group's panel, stacked. The accent bar slides to the chosen group.
  *
+ * Below 48rem the panel goes under the picker, so the picker becomes a compact keypad (two
+ * columns on phones, three on small tablets): the chosen group's panel starts on the first
+ * screen, and a tap visibly changes it.
+ *
  * Motion (all behind the motion gate):
  * - Entrance (global.css reveal engine): the groups slide in from the start edge one after
  *   another, then the panel wipes open from the left.
@@ -57,7 +61,7 @@ const groups = CAPABILITY_GROUPS.map((group, g) => ({
 
 <div class:list={['caps', className]} data-caps>
   <p class="caps__head mono-label" aria-hidden="true">
-    <span>Capabilities</span>
+    <span class="caps__head-title">Capabilities</span>
     <span class="caps__head-rule"></span>
     <span>Select a group</span>
   </p>
@@ -265,6 +269,118 @@ const groups = CAPABILITY_GROUPS.map((group, g) => ({
     translate: 0 0;
   }
 
+  /* Tablets: the picker keeps the width its longest name needs, and the panel gives way. */
+  @media (48rem <= width < 64rem) {
+    .caps__body {
+      flex-wrap: nowrap;
+    }
+
+    .caps__groups {
+      flex: 0 0 17.5rem;
+    }
+  }
+
+  /* Stacked: the keypad. Each key is the index and count over the name; the bar slides over to
+     the chosen key by column and row (where mod() exists; the key's own tone marks it anyway).
+     The page's title is right above, so the head keeps only its instruction. */
+  @media (width < 48rem) {
+    .caps {
+      --cols: 3;
+      --tab-h: 3.75rem;
+    }
+
+    .caps__head-title {
+      display: none;
+    }
+
+    .caps__head-rule {
+      order: 1;
+    }
+
+    .caps__body {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .caps__groups,
+    .caps__panel {
+      flex: none;
+    }
+
+    .caps__groups {
+      border: var(--hairline);
+      border-radius: var(--radius-s);
+      overflow: hidden;
+    }
+
+    /* Hairlines between the keys: the line colour through 1px gaps. */
+    .caps__tabs {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      gap: 1px;
+      background-color: var(--line);
+    }
+
+    .caps__tab {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: center;
+      gap: 0.125rem 0.5rem;
+      padding-inline: 0.75rem;
+      border: 0;
+      background-color: var(--bg);
+    }
+
+    .caps__tab-count {
+      grid-area: 1 / 2;
+    }
+
+    .caps__tab-name {
+      grid-area: 2 / 1 / auto / -1;
+      font-size: 0.9375rem;
+    }
+
+    .caps__tab:has(:checked) .caps__tab-name {
+      translate: none;
+    }
+
+    .caps__tab-chevron {
+      display: none;
+    }
+
+    .caps__bar {
+      display: none;
+    }
+
+    @supports (inline-size: mod(3px, 2px)) {
+      .caps__bar {
+        --col: mod(var(--active, 0), var(--cols));
+        --row: calc((var(--active, 0) - var(--col)) / var(--cols));
+        display: block;
+        inline-size: calc((100% - (var(--cols) - 1) * 1px) / var(--cols));
+        background-color: transparent;
+        border-inline-start: 2px solid var(--accent);
+        translate: calc(var(--col) * (100% + 1px)) calc(var(--row) * (var(--tab-h) + 1px));
+        pointer-events: none;
+      }
+    }
+  }
+
+  @media (width < 40rem) {
+    .caps {
+      --cols: 2;
+    }
+
+    .caps__tab {
+      padding-inline: 0.625rem;
+    }
+
+    /* Fluid, so the longest name still shows whole at 320px. */
+    .caps__tab-name {
+      font-size: clamp(0.75rem, 3.75vw, 0.9375rem);
+    }
+  }
+
   /* The radio is visually hidden; its focus ring is drawn on the whole row. */
   .caps__tab:has(:focus-visible) {
     outline: 2px solid var(--accent);
@@ -303,11 +419,11 @@ const groups = CAPABILITY_GROUPS.map((group, g) => ({
 
   .caps__title {
     display: inline-flex;
-    flex-wrap: wrap;
     gap: 0.5ch;
   }
 
   .caps__title-index {
+    flex: none;
     color: var(--text);
   }
 
@@ -385,6 +501,13 @@ const groups = CAPABILITY_GROUPS.map((group, g) => ({
     transition:
       background-color var(--dur-fast) var(--ease-standard),
       color var(--dur-fast) var(--ease-standard);
+  }
+
+  /* Fingers get taller chips. */
+  @media (pointer: coarse) {
+    .caps__chip {
+      padding-block: 0.4375rem;
+    }
   }
 
   @media (hover: hover) {
