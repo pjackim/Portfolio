@@ -132,9 +132,18 @@
 .lightbox__stage {
   display: grid;
   place-items: center;
+  grid-area: 2 / 1;
   padding: var(--space-l) clamp(1.5rem, 4vw, 4rem);
   container-type: size;
   cursor: zoom-out;
+}
+
+/* Phones: the picture gets nearly the whole width, so it is never smaller here than on the page
+   (the brackets still have their 10px). */
+@media (width < 40rem) {
+  .lightbox__stage {
+    padding-inline: 0.75rem;
+  }
 }
 
 /* Targeting brackets around the image: the card reticle (`reticle`, reticle.css), locked on,
@@ -164,6 +173,78 @@
 
 .lightbox__frame [hidden] {
   display: none;
+}
+
+/* ── Zoom (src/scripts/lightbox.ts) ──
+   Zoomed, the picture fills the stage both ways (or grows 2.5 times, whichever is more), never
+   past its own size, and the stage scrolls to pan it. */
+.lightbox[data-zoomable] .lightbox__frame img {
+  cursor: zoom-in;
+}
+
+/* Sizes change at once: the script measures the new box in the same task. (The reduced-motion
+   net, global.css, gives everything a 0.01ms transition, and `all` would include them.) */
+.lightbox__stage,
+.lightbox__frame img {
+  transition-property: none;
+}
+
+.lightbox[data-zoomed] .lightbox__stage {
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.lightbox[data-zoomed] .lightbox__stage:focus-visible {
+  outline-offset: -4px;
+}
+
+.lightbox[data-zoomed] .lightbox__frame img {
+  --ratio: var(--lb-w, 16) / var(--lb-h, 10);
+  inline-size: min(
+    calc(var(--lb-w, 1600) * 1px),
+    max(100cqi, 100cqb * var(--ratio), 2.5 * min(100cqi, 100cqb * var(--ratio)))
+  );
+  cursor: zoom-out;
+}
+
+.lightbox[data-zoomed] .lightbox__frame::before,
+.lightbox[data-zoomed] .lightbox__frame::after {
+  display: none;
+}
+
+/* The chip: over the stage's bottom end corner, in thumb's reach. */
+.lightbox__zoom {
+  grid-area: 2 / 1;
+  align-self: end;
+  justify-self: end;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  margin: var(--space-s) var(--gutter);
+  padding-inline: 0.75rem 0.875rem;
+  border: var(--rule-ui);
+  border-radius: var(--radius-s);
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+.lightbox__zoom[hidden] {
+  display: none;
+}
+
+.lightbox[data-zoomed] .lightbox__zoom-plus {
+  display: none;
+}
+
+@media (hover: hover) {
+  .lightbox__zoom:hover {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 }
 
 .lightbox__frame[data-mode='alpha'] img {
