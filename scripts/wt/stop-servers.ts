@@ -41,12 +41,17 @@ function list(): Proc[] {
     }[];
     return rows.map((r) => ({ pid: r.ProcessId, name: r.Name, cmd: r.CommandLine ?? '' }));
   }
-  const out = execFileSync('ps', ['-eo', 'pid=,comm=,args='], { encoding: 'utf8' });
+  // The name comes from the command line, as macOS cuts `comm` to 16 characters of the full path.
+  // -ww keeps long command lines whole.
+  const out = execFileSync('ps', ['-eww', '-o', 'pid=,args='], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
   return out
     .split('\n')
-    .map((line) => line.trim().match(/^(\d+)\s+(\S+)\s+(.*)$/))
+    .map((line) => line.trim().match(/^(\d+)\s+((\S+).*)$/))
     .filter((m): m is RegExpMatchArray => m !== null)
-    .map((m) => ({ pid: Number(m[1]), name: m[2]!.split('/').pop()!, cmd: m[3]! }));
+    .map((m) => ({ pid: Number(m[1]), name: m[3]!.split('/').pop()!, cmd: m[2]! }));
 }
 
 // Match the checkout path followed by a separator, quote, space, or the end (so
