@@ -60,7 +60,11 @@ const inside = new RegExp(
 
 try {
   const targets = list().filter(
-    (p) => p.pid !== process.pid && NAMES.test(p.name) && inside.test(norm(p.cmd)),
+    (p) =>
+      p.pid !== process.pid &&
+      p.pid !== process.ppid &&
+      NAMES.test(p.name) &&
+      inside.test(norm(p.cmd)),
   );
   for (const p of targets) {
     if (DRY) {
