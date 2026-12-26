@@ -1,0 +1,6 @@
+# Left out of the graphify code graph: audit records, third-party skills and generated files.
+audit-photos/
+audit-history/
+docs/audits/
+.claude/skills/
+package-lock.json
