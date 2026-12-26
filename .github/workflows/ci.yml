@@ -1,5 +1,5 @@
 # The full gate, run once per deploy (deploy.yml calls it) or by hand, never on a pull request: GitHub Actions minutes
-# are limited, so the pre-push hook, `make ci` and `make ship` run the same npm scripts on your own machine first.
+# are limited, so the pre-push hook, `make ci` and `make ship` run the same make targets on your own machine first.
 name: CI
 
 on:
@@ -39,18 +39,12 @@ jobs:
           key: astro-${{ runner.os }}-${{ hashFiles('package-lock.json', 'astro.config.ts') }}-${{ hashFiles('src/content/**', 'src/assets/**') }}
           restore-keys: |
             astro-${{ runner.os }}-${{ hashFiles('package-lock.json', 'astro.config.ts') }}-
-      - name: Format check
-        run: npm run format:check
-      - name: Media check
-        run: npm run check:media
-      - name: Type check
-        run: npm run check
+      - name: Format, types and media
+        run: make lint
       - name: Unit tests
-        run: npm run test:unit
-      - name: Build
-        run: npm run build:only
-      - name: Site size check
-        run: npm run check:dist
+        run: make test-unit
+      - name: Build and size check
+        run: make build
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -59,9 +53,9 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
       - name: End-to-end tests
-        run: npm run test:e2e
+        run: make test-e2e
       - name: Lighthouse CI
-        run: npm run test:lhci
+        run: make lhci
       - name: Upload site build
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

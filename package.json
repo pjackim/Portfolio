@@ -1,5 +1,6 @@
 {
   "name": "portfolio",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -25,9 +26,7 @@
     "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:lhci": "lhci autorun",
-    "ci": "npm run ci:quick && npm run test:e2e && npm run test:lhci",
-    "ci:quick": "npm run lint && npm run test:unit && npm run build:only && npm run check:dist",
-    "ci:browser": "npm run build:only && npm run test:e2e && npm run test:lhci",
+    "ci": "npm run lint && npm run test:unit && npm run build:only && npm run check:dist && npm run test:e2e && npm run test:lhci",
     "clean": "node scripts/clean.ts",
     "graph": "node scripts/graph-ui.ts",
     "graph:snapshot": "node scripts/graph-snapshot.ts",

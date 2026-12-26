@@ -159,7 +159,7 @@ Custom agents in `.claude/agents/`. Their hooks live in `.claude/hooks/`.
 
 - `npm ci` — install (Node ≥22.18 locally, 24 in CI; see `.nvmrc`). npm is the package manager
   (`package-lock.json`); `bun.lock` is gitignored so a local `bun install` can't add a second lockfile.
-  `make help` lists thin `make` wrappers (`setup`, `build`, `test`, `all`, `deploy`, …) over these scripts
+  `make help` lists the `make` targets (`setup`, `up`, `build`, `test`, `clean`, `deploy`, …) over these scripts
 - `npm run dev` — dev server at `http://localhost:4321/Portfolio/`
 - `npm run build` — `astro check` + `astro build` → `dist/`; `npm run build:only` skips the
   type check
@@ -186,9 +186,10 @@ install chromium webkit`. Single spec/project: `npx playwright test tests/smoke.
 - `npm run og` — regenerate the header logo asset (`src/assets/brand/logo-mark.webp`),
   `public/og-default.png`, the favicon and the touch icons from the master logo
   `src/assets/brand/logo.png`
-- `npm run ci` — the full gate on the working tree: `ci:quick` (`lint`, `test:unit`, `build:only`, `check:dist`), then
+- `npm run ci` — the full gate on the working tree: `lint`, `test:unit`, `build:only`, `check:dist`,
   `test:e2e` and `test:lhci`. `make ci` runs it on a clean copy of the last commit; see [GitHub Actions](#github-actions)
-- `npm run clean` — delete build/cache/test output (`-- --all` also removes `node_modules`); VS Code
+- `npm run clean` — delete build/cache/test output. `make clean` (`-- --all`) also removes `node_modules`, the
+  `make ci` copy and this checkout's servers and Docker containers; `.cache/` scratch files stay unless `SCRATCH=1`; VS Code
   tasks for all of the above live in `.vscode/tasks.json`
 - `npm run graph` — open the codebase-memory-mcp graph UI on this checkout (indexes it if
   missing; `-- --reindex` to refresh; starts a UI server if none is listening)
