@@ -13,3 +13,8 @@ trim_trailing_whitespace = false
 
 [Makefile]
 indent_style = tab
+
+# Read by shfmt (`make fmt`)
+[{*.sh,pre-push}]
+space_redirects = true
+switch_case_indent = true

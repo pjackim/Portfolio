@@ -1,17 +1,25 @@
 #!/bin/sh
 set -eu
 # Runs the checks on this machine, on a clean copy of one commit, so uncommitted changes are never part of what passes.
-# Each job is an npm script. The copy lives in .git/local-ci and keeps its packages and Astro's image cache, so only
+# Each job is a make target. The copy lives in .git/local-ci and keeps its packages and Astro's image cache, so only
 # the first run is slow. `make ci`, `make ship` and the pre-push hook run it.
 #
-# Usage: ci.sh <commit> <npm script>...
+# Usage: ci.sh <commit> <make target>...
 #   FORCE=1    run a job again although it passed on the same files in the last day
 
 # Git sets these for hooks and make for its children; both would leak into the copy's own git and npm calls.
 # shellcheck disable=SC2046 # one name per word
 unset $(git rev-parse --local-env-vars) MAKEFLAGS MFLAGS MAKELEVEL
-commit="$(git rev-parse --verify --quiet "$1^{commit}")" || { echo "ci: no commit '$1' here" >&2; exit 2; }
+commit="$(git rev-parse --verify --quiet "$1^{commit}")" || {
+  echo "ci: no commit '$1' here" >&2
+  exit 2
+}
 shift
+# No targets would pass without checking anything, and `make ship` would then merge.
+[ $# -gt 0 ] || {
+  echo "ci: name the make targets to run" >&2
+  exit 2
+}
 [ -z "$(git status --porcelain)" ] || echo "ci: uncommitted changes are not checked, only $(git rev-parse --short "$commit")"
 
 repo="$(git rev-parse --show-toplevel)"
@@ -32,10 +40,16 @@ done
 [ -n "$todo" ] || exit 0
 
 # One run at a time: they share the copy. A lock whose process is gone is taken over.
-unlock() { rm -f "$state/lock/pid"; rmdir "$state/lock"; }
+unlock() {
+  rm -f "$state/lock/pid"
+  rmdir "$state/lock"
+}
 until mkdir "$state/lock" 2> /dev/null; do
   holder="$(cat "$state/lock/pid" 2> /dev/null || true)"
-  if [ -n "$holder" ] && ! kill -0 "$holder" 2> /dev/null; then unlock; continue; fi
+  if [ -n "$holder" ] && ! kill -0 "$holder" 2> /dev/null; then
+    unlock
+    continue
+  fi
   [ -n "${waiting:-}" ] || echo "ci: waiting for another run (process ${holder:-starting})"
   waiting=1
   sleep 2
@@ -64,7 +78,10 @@ fi
 export E2E_PORT="${E2E_PORT:-4519}"
 for job in $todo; do
   echo "ci: $job"
-  npm run "$job" < /dev/null || { echo "ci: $job FAILED at $(git rev-parse --short HEAD)" >&2; exit 1; }
+  make --no-print-directory "$job" < /dev/null || {
+    echo "ci: $job FAILED at $(git rev-parse --short HEAD)" >&2
+    exit 1
+  }
   touch "$state/passed/$tree-$(echo "$job" | tr : -)"
 done
 echo "ci: passed at $(git rev-parse --short HEAD) in $(($(date +%s) - start))s:$todo"

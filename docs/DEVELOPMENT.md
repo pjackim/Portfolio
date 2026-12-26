@@ -52,10 +52,20 @@ Other scripts: `npm run build` (type-check + build to `dist/`), `npm run preview
 lint` (format + type-check + media lint), `npm run test:unit` (Node's test runner on
 `tests/unit`), `npm run test:e2e` (Playwright), `npm run test:lhci`
 (Lighthouse CI), `npm run check:dist` (size gate for the built `dist/`), `npm run clean` (delete
-build/cache/test output; `-- --all` also removes `node_modules`), `npm run graph` (open the
+build/cache/test output; `-- --all` is `make clean`, below), `npm run graph` (open the
 [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) graph UI on this checkout,
-indexing it first if needed; `-- --reindex` to refresh). The `Makefile` wraps the same scripts
-(`make help` lists them: `setup`, `build`, `test`, `ci`, `deploy`, …).
+indexing it first if needed; `-- --reindex` to refresh).
+
+The `Makefile` wraps the same scripts, and `make help` lists its targets. The ones that do more than one script:
+
+- `make up` builds the site and serves it on `0.0.0.0` in the background; `HOTRELOAD=1` runs the dev server instead,
+  `PORT=` moves it, and `make down` stops it.
+- `make clean` deletes all that `make setup` and `make build` bring back: `node_modules`, `dist/`, caches, reports and
+  the copy `make ci` works in. It also stops this checkout's servers and removes Docker containers that mount it. The
+  next build encodes every image again, which takes minutes. `DRY=1` lists what would go. Captures, downloads and notes
+  in `.cache/` stay unless you add `SCRATCH=1`.
+- `make release` raises the version in `package.json` (`PART=patch|minor|major`), tags it and cuts a GitHub release. It
+  does not deploy. `DRY=1` shows the plan.
 
 VS Code: `.vscode/tasks.json` wraps these as tasks (**Tasks: Run Task**) — dev server on the LAN
 with hot reload, `Ctrl+Shift+B` to build, the default test task runs the full CI sequence
@@ -187,7 +197,7 @@ writes the gitignored `graphify-out/`); without one they do nothing. `GRAPHIFY_S
 Push or merge to `master` → **Actions** → `Deploy` runs the CI workflow, publishes the exact
 `dist/` that CI built and tested to Pages, and smoke-tests the live URL
 (`.github/workflows/deploy.yml`). `make deploy` (or **Run workflow** on `Deploy`) redeploys
-`master` by hand. The repo's Pages source must be set to **GitHub
+`master` by hand, and refuses when your HEAD holds other files than `master`. The repo's Pages source must be set to **GitHub
 Actions** (Settings → Pages), not "Deploy from a branch".
 
 Rollback: `git revert -m 1 <merge-commit>` on `master` redeploys the legacy site only if the

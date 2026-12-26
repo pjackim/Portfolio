@@ -290,14 +290,14 @@
     },
     {
       "label": "Clean: build + test output",
-      "detail": "Remove dist, .astro, .cache, node_modules/.astro, test-results, playwright-report, blob-report, .lighthouseci",
+      "detail": "Remove dist, .astro, node_modules/.astro, test-results, playwright-report, blob-report, .lighthouseci and the media scripts' output in .cache",
       "type": "shell",
       "command": "bun run clean",
       "problemMatcher": []
     },
     {
       "label": "Clean: everything (incl. node_modules)",
-      "detail": "Stop the dev server first — Windows locks files it has open",
+      "detail": "make clean: stops this checkout's servers and containers, then removes all that setup and build bring back",
       "type": "shell",
       "command": "bun run clean --all",
       "problemMatcher": []

@@ -17,5 +17,5 @@ printf '%s\n' "$refs" | while read -r _ commit remote_ref _; do
   case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
   case "$commit" in *[!0]*) ;; *) continue ;; esac
   echo "pre-push: checking $(git rev-parse --short "$commit") here before it goes to GitHub" >&2
-  sh "$(git rev-parse --show-toplevel)/scripts/ci/ci.sh" "$commit" ci:quick >&2 < /dev/null
+  sh "$(git rev-parse --show-toplevel)/scripts/ci/ci.sh" "$commit" lint test-unit build >&2 < /dev/null
 done
