@@ -37,3 +37,6 @@ ds-bundle/
 # npm is the package manager; keep a local `bun install` from adding a second lockfile
 bun.lock
 bun.lockb
+
+# graphify code graph, rebuilt locally by .githooks
+graphify-out/

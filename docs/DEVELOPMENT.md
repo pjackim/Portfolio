@@ -178,6 +178,10 @@ tests and Lighthouse on each push, on a clean copy of the commit; `make ci` runs
 `make ship PR=<number>` does so on the pull request merged with `master`, then merges it. GitHub runs them only at a
 deploy (`.github/workflows/ci.yml`), because Actions minutes are limited.
 
+`make setup` also turns on hooks that refresh the graphify code graph in the background after a commit, branch switch,
+merge or rebase in the main checkout. They need `graphify` installed and a graph to start from (`graphify update .`, which
+writes the gitignored `graphify-out/`); without one they do nothing. `GRAPHIFY_SKIP_HOOK=1` skips a refresh.
+
 ## Deploy
 
 Push or merge to `master` → **Actions** → `Deploy` runs the CI workflow, publishes the exact
