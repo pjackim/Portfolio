@@ -10,6 +10,9 @@
         "http://localhost:4322/Portfolio/work/credential-correlation/",
         "http://localhost:4322/Portfolio/work/trip-planner/"
       ],
+      "settings": {
+        "chromeFlags": "--disable-features=Translate,OptimizationHints,MediaRouter,DialMediaRouteProvider,CalculateNativeWinOcclusion,InterestFeedContentSuggestions,CertificateTransparencyComponentUpdater,AutofillServerCommunication,PrivacySandboxSettings4,MacAppCodeSignClone"
+      },
       "numberOfRuns": 3
     },
     "assert": {
